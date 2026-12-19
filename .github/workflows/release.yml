@@ -25,7 +25,7 @@ jobs:
         run: |
           if [ ! -f app/assets/www/app.js ] && [ -d .payload ]; then
             echo "==> 首次运行：从 .payload 还原源码"
-            cat .payload/chunk_*.txt | base64 -di | tar xJf - -C .
+            cat .payload/chunk_*.txt | base64 -di | tar xJf - -C . --exclude='./.github'
             chmod +x scripts/build_apk.sh
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
