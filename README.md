@@ -1,6 +1,6 @@
 # 自健 FitSelf
 
-个人自用的安卓健身 App：**动作库（开源 + 抖音元信息）+ 训练计划 + 计时/计数 + 实时合成运动音乐与节拍 + 训练记录 + 热更新**。
+个人自用的安卓健身 App（v2 界面仿华为运动健康）：**首页今日三环 + 运动（训练计划 / 动作库）+ 数据（周统计 / 12 周热力图 / 体重 / 勋章）+ 我的（资料 / 设置 / 一键更新）**，内置实时合成运动音乐与节拍、热更新。
 纯原生安卓壳（WebView + 离线网页资源），APK 约 100 KB，不依赖任何商业服务，断网可练。
 
 - 最新安装包（GitHub Release 直链）：<https://github.com/zfdtyjx/fit-self-app/releases/latest>
@@ -15,7 +15,9 @@
 | 训练计划 | 8 套预设计划（全身新手、燃脂 HIIT、上肢推、上肢拉、下肢力量、核心腹肌、练后拉伸、晨间热身）+ 自建 / 编辑 / 删除计划 |
 | 训练播放器 | 准备倒计时 → 训练 → 组间休息自动流转；次数型跟拍自动计数、时间型倒计时；暂停、+15 秒、+1 次、跳过动作、切歌、提前结束并保存 |
 | 运动音乐与节奏 | 4 种风格的**实时合成音乐**（热身 100 / 力量 120 / HIIT 148 / 拉伸 72 BPM，全部 WebAudio 合成，无版权素材）+ 节拍器 + “音乐+节拍”叠加；训练时每个动作自动切到自己的推荐 BPM；也支持选手机本地音乐循环播放并叠加节拍 |
-| 记录与统计 | 每次训练自动落库；总次数 / 总时长 / 连续打卡天数 / 本周次数；最近 7 天柱状图；历史明细可展开、可删除 |
+| 首页三环 | 仿华为运动健康：今日训练时长 / 活动消耗（千卡）/ 完成组数 三个圆环目标，可在「我的 → 编辑」里改每日目标；快捷开始（开始训练 / 燃脂 HIIT / 拉伸放松 / 动作库）；推荐训练卡片可横向滑动 |
+| 数据与勋章 | 本周柱状图、本月训练次数 / 时长 / 消耗、近 12 周训练热力图、体重记录（用于消耗估算）、最近记录明细可展开可删除；10 枚成就勋章（初次打卡 / 连续 3·7·14 天 / 训练 10·30 次 / 累计 100·500 分钟 / 消耗 1000 千卡 / 单次 30 分钟） |
+| 消耗估算 | 按训练类型 MET（热身 4.0 / 力量 5.0 / HIIT 8.0 / 拉伸 2.3）× 体重(kg) × 时长(h) 估算千卡，结果标为“估算”，仅供参考 |
 | 单实例 | `launchMode="singleInstance"`，不会多开 |
 | 亮屏与震动 | 训练页自动 `FLAG_KEEP_SCREEN_ON`；开始 / 完成一组 / 结束震动提示 |
 
@@ -25,11 +27,11 @@
 
 ```json
 {
-  "app_version": "1.0.0",
-  "version_code": 1,
+  "app_version": "2.0.0",
+  "version_code": 2,
   "data_version": 2,
-  "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v1.0.0/fit-self-v1.0.0.apk",
-  "apk_name": "fit-self-v1.0.0.apk",
+  "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v2.0.0/fit-self-v2.0.0.apk",
+  "apk_name": "fit-self-v2.0.0.apk",
   "apk_sha256": "…",
   "apk_size": 123456,
   "patch_url": "https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/patches/patch_v2.json",

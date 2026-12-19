@@ -1,11 +1,11 @@
 {
-  "app_version": "1.0.0",
-  "version_code": 1,
+  "app_version": "2.0.0",
+  "version_code": 2,
   "data_version": 2,
-  "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v1.0.0/fit-self-v1.0.0.apk",
-  "apk_name": "fit-self-v1.0.0.apk",
-  "apk_sha256": "7be5f297c82412399d95afac5841f36bffa1f01bca31f48f3e6754d35973d69d",
-  "apk_size": 99521,
+  "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v2.0.0/fit-self-v2.0.0.apk",
+  "apk_name": "fit-self-v2.0.0.apk",
+  "apk_sha256": "",
+  "apk_size": 0,
   "patch_url": "https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/patches/patch_v2.json",
-  "changelog": "首个可用版本：\n· 93 个动作（开源 free-exercise-db 89 个 + 自建 4 个），15 个抖音教学视频跳转\n· 8 套预设计划 + 自建计划编辑器\n· 实时合成运动音乐 4 种风格（热身/力量/HIIT/拉伸）+ 节拍器 + 跟拍自动计数\n· 支持本地音乐 + 节拍叠加\n· 训练记录、7 天统计、连续打卡\n· 动作库热更新（增量补丁）+ App 内一键更新"
+  "changelog": "仿华为运动健康界面 2.0：\n· 全新首页：今日三环（训练时长 / 活动消耗 / 完成组数）+ 快捷开始 + 推荐训练卡片\n· 运动页：训练计划与动作库合并，分段切换，卡片式课程（显示预计千卡）\n· 数据页：本周柱状图、本月统计、近 12 周训练热力图、体重记录\n· 我的页：个人资料与每日目标编辑、10 枚成就勋章、设置与一键更新\n· 按体重和训练类型（MET）估算每次训练的消耗千卡\n· 保留 113 个动作库、实时合成配乐与节拍、跟拍自动计数、动作库热更新"
 }

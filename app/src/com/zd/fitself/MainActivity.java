@@ -246,12 +246,12 @@ public class MainActivity extends Activity {
     class Bridge {
         @JavascriptInterface
         public String getVersionName() {
-            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "1.0.0"; }
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "2.0.0"; }
         }
 
         @JavascriptInterface
         public int getVersionCode() {
-            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 1; }
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 2; }
         }
 
         @JavascriptInterface
