@@ -1,11 +1,11 @@
 {
-  "app_version": "2.0.0",
-  "version_code": 2,
+  "app_version": "2.1.0",
+  "version_code": 3,
   "data_version": 2,
-  "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v2.0.0/fit-self-v2.0.0.apk",
-  "apk_name": "fit-self-v2.0.0.apk",
-  "apk_sha256": "0e4fd6cc2a6d71cf766b5857df591bdeba2b8422ccd48d6aa22b5a91a23d2e41",
-  "apk_size": 103617,
+  "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v2.1.0/fit-self-v2.1.0.apk",
+  "apk_name": "fit-self-v2.1.0.apk",
+  "apk_sha256": "",
+  "apk_size": 0,
   "patch_url": "https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/patches/patch_v2.json",
-  "changelog": "仿华为运动健康界面 2.0：\n· 全新首页：今日三环（训练时长 / 活动消耗 / 完成组数）+ 快捷开始 + 推荐训练卡片\n· 运动页：训练计划与动作库合并，分段切换，卡片式课程（显示预计千卡）\n· 数据页：本周柱状图、本月统计、近 12 周训练热力图、体重记录\n· 我的页：个人资料与每日目标编辑、10 枚成就勋章、设置与一键更新\n· 按体重和训练类型（MET）估算每次训练的消耗千卡\n· 保留 113 个动作库、实时合成配乐与节拍、跟拍自动计数、动作库热更新"
+  "changelog": "界面图片与排版升级 2.1：\n· 8 套训练计划配真实健身封面照片，动作库 107 个动作配内置示意图（离线可见）\n· 动作详情大图、训练播放器动作缩略图、动作列表真实缩略图，缺图动作保留首字占位\n· 动作详情支持 2 张示意图点击切换\n· 运动页计划行改为独立小标签（动作数 / 时长 / 千卡 / 类型），不再被挤成省略号\n· 首页三环 0% 时也显示三色淡环，进度更直观\n· 我的页补齐每日目标行，勋章文字不再断行错位，筛选条可横滑提示\n· 360px 窄屏适配检查通过；data_version 仍为 2，动作库补丁不变，仅更新 App"
 }

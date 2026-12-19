@@ -39,6 +39,10 @@ try:
         check("三环指标齐全", all(k in ring_txt for k in ["训练时长", "活动消耗", "完成组数"]), ring_txt.replace("\n", " ")[:80])
         check("快捷入口 = 4", page.locator(".quick-btn").count() == 4, page.locator(".quick-btn").count())
         check("首页推荐计划卡片 = 6", page.locator(".plan-card").count() == 6, page.locator(".plan-card").count())
+        # v2.1 图片：首页推荐卡封面照片（懒加载，至少首屏 2 张已加载且全部无破图）
+        hc = page.evaluate("Array.from(document.querySelectorAll('.plan-card .pc-cover.hasphoto img')).map(i=>i.complete?i.naturalWidth:-1)")
+        check("首页卡片封面图为内置照片且已加载", len(hc) == 6 and sum(1 for w in hc if w > 0) >= 2 and all(w != 0 for w in hc), hc)
+        check("首页无横向溢出", page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"))
         page.screenshot(path=os.path.join(ROOT, "tests/shot_home.png"))
 
         print("[2] 运动页：训练计划 / 动作库")
@@ -46,12 +50,20 @@ try:
         page.wait_for_selector("#sport-seg")
         check("内置计划 = 8", page.locator(".plan-row").count() == 8, page.locator(".plan-row").count())
         check("计划含 全身新手入门", page.locator('.plan-row:has-text("全身新手入门")').count() == 1)
+        sc = page.evaluate("Array.from(document.querySelectorAll('.plan-row .pr-cover.hasphoto img')).map(i=>i.complete?i.naturalWidth:-2)")
+        check("运动页 8 张计划封面照片全部加载", len(sc) == 8 and all(w > 0 for w in sc), sc)
+        check("运动页计划标签为 4 个且不截断", page.locator('.plan-row:has-text("全身新手入门") .pr-tags span').count() == 4)
         page.screenshot(path=os.path.join(ROOT, "tests/shot_sport.png"))
         page.click('#sport-seg [data-act="seg"][data-id="library"]')
         page.wait_for_selector(".ex-item")
         total = page.locator(".ex-item").count()
         check("动作数量 = 93", total == 93, total)
         check("库统计文案", "共 93 个动作" in page.locator("#lib-count").inner_text(), page.locator("#lib-count").inner_text())
+        # v2.1 图片：动作库缩略图（87 个开源动作有内置图，6 个自建/无图动作用占位）
+        check("动作库缩略图数量 = 87", page.locator(".ex-thumb.hasimg img").count() == 87, page.locator(".ex-thumb.hasimg img").count())
+        li = page.evaluate("Array.from(document.querySelectorAll('.ex-thumb.hasimg img')).filter(i=>i.complete).map(i=>i.naturalWidth)")
+        check("动作库首屏缩略图全部加载且无破图", len(li) >= 4 and all(w > 0 for w in li), li[:12])
+        page.screenshot(path=os.path.join(ROOT, "tests/shot_library.png"))
         page.fill("#lib-q", "深蹲")
         time.sleep(0.2)
         names = [x.inner_text() for x in page.locator(".ex-name").all()]
@@ -67,7 +79,15 @@ try:
         check("动作详情标题", "杠铃深蹲" in page.locator(".sheet-title").inner_text())
         check("详情含抖音教学按钮", page.locator('.sheet-actions >> text=抖音教学').count() >= 1)
         check("详情含步骤", page.locator(".steps li").count() >= 2, page.locator(".steps li").count())
+        time.sleep(0.3)
+        hi = page.evaluate("(function(){var i=document.querySelector('.sheet-hero.hasimg img');return i?{src:i.getAttribute('src'),w:i.naturalWidth}:null})()")
+        check("动作详情大图为内置本地图且已加载", bool(hi) and hi["src"].startswith("img/ex/") and hi["w"] > 0, hi)
+        check("动作详情 1/2 点图切换标记", "1/2" in page.locator(".sheet-hero .frame-tag").inner_text(), page.locator(".sheet-hero .frame-tag").inner_text())
         page.screenshot(path=os.path.join(ROOT, "tests/shot_exercise.png"))
+        page.click(".sheet-hero")
+        time.sleep(0.3)
+        hi2 = page.evaluate("(function(){var i=document.querySelector('.sheet-hero.hasimg img');return i?{src:i.getAttribute('src'),w:i.naturalWidth}:null})()")
+        check("点图切到第二张（本地图 _1.jpg）", bool(hi2) and hi2["src"].endswith("_1.jpg") and hi2["w"] > 0, hi2)
         page.click('[data-act="close-sheet"]')
         time.sleep(0.2)
 
@@ -206,6 +226,18 @@ try:
         time.sleep(3.0)
         ub = page.locator("#update-box").inner_text()
         check("更新框仍正常显示", "已是最新" in ub or "发现新版本" in ub or "更新" in ub, ub[:60].replace("\n", " "))
+
+        print("[8] 360px 小屏适配检查（无横向溢出）")
+        page.set_viewport_size({"width": 360, "height": 780})
+        for tab in ["home", "sport", "data", "mine"]:
+            page.click('#tabbar button[data-tab="%s"]' % tab)
+            time.sleep(0.4)
+            sw = page.evaluate("document.documentElement.scrollWidth")
+            cw = page.evaluate("document.documentElement.clientWidth")
+            check("360px %s 无横向溢出" % tab, sw <= cw + 1, "%d/%d" % (sw, cw))
+        page.click('#tabbar button[data-tab="home"]')
+        time.sleep(0.4)
+        page.screenshot(path=os.path.join(ROOT, "tests/shot_home_360.png"))
 
         browser.close()
 finally:

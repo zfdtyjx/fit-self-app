@@ -1,7 +1,7 @@
 # 自健 FitSelf
 
-个人自用的安卓健身 App（v2 界面仿华为运动健康）：**首页今日三环 + 运动（训练计划 / 动作库）+ 数据（周统计 / 12 周热力图 / 体重 / 勋章）+ 我的（资料 / 设置 / 一键更新）**，内置实时合成运动音乐与节拍、热更新。
-纯原生安卓壳（WebView + 离线网页资源），APK 约 100 KB，不依赖任何商业服务，断网可练。
+个人自用的安卓健身 App（v2.1 界面仿华为运动健康）：**首页今日三环 + 运动（训练计划 / 动作库）+ 数据（周统计 / 12 周热力图 / 体重 / 勋章）+ 我的（资料 / 设置 / 一键更新）**，内置实时合成运动音乐与节拍、热更新。
+纯原生安卓壳（WebView + 离线网页资源），APK 约 3.7 MB（含 214 张动作示意图 + 8 张计划封面），不依赖任何商业服务，断网可练。
 
 - 最新安装包（GitHub Release 直链）：<https://github.com/zfdtyjx/fit-self-app/releases/latest>
 - 更新清单（App 启动时自动读取）：<https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/version.json>
@@ -10,9 +10,9 @@
 
 | 模块 | 说明 |
 | --- | --- |
-| 动作库 | 93 个动作（开源 free-exercise-db 89 个 + 自建 4 个），20 个动作可通过热更新补丁追加到 113 个；按肌群 / 器械 / 关键词筛选，动作详情含步骤、要点、常见错误、肌群、建议 BPM 与组次、开源原图（2 帧可切换） |
+| 动作库 | 93 个动作（开源 free-exercise-db 89 个 + 自建 4 个），20 个动作可通过热更新补丁追加到 113 个；按肌群 / 器械 / 关键词筛选，动作详情含步骤、要点、常见错误、肌群、建议 BPM 与组次、内置开源示意图（2 帧点击切换，离线可见）；列表和训练播放器也带真实缩略图 |
 | 抖音教学 | 15 个动作带抖音教学视频链接（只保存标题 + 原视频分享链接，不下载视频，点击跳转抖音观看） |
-| 训练计划 | 8 套预设计划（全身新手、燃脂 HIIT、上肢推、上肢拉、下肢力量、核心腹肌、练后拉伸、晨间热身）+ 自建 / 编辑 / 删除计划 |
+| 训练计划 | 8 套预设计划（全身新手、燃脂 HIIT、上肢推、上肢拉、下肢力量、核心腹肌、练后拉伸、晨间热身，均配写实健身封面）+ 自建 / 编辑 / 删除计划 |
 | 训练播放器 | 准备倒计时 → 训练 → 组间休息自动流转；次数型跟拍自动计数、时间型倒计时；暂停、+15 秒、+1 次、跳过动作、切歌、提前结束并保存 |
 | 运动音乐与节奏 | 4 种风格的**实时合成音乐**（热身 100 / 力量 120 / HIIT 148 / 拉伸 72 BPM，全部 WebAudio 合成，无版权素材）+ 节拍器 + “音乐+节拍”叠加；训练时每个动作自动切到自己的推荐 BPM；也支持选手机本地音乐循环播放并叠加节拍 |
 | 首页三环 | 仿华为运动健康：今日训练时长 / 活动消耗（千卡）/ 完成组数 三个圆环目标，可在「我的 → 编辑」里改每日目标；快捷开始（开始训练 / 燃脂 HIIT / 拉伸放松 / 动作库）；推荐训练卡片可横向滑动 |
@@ -27,11 +27,11 @@
 
 ```json
 {
-  "app_version": "2.0.0",
-  "version_code": 2,
+  "app_version": "2.1.0",
+  "version_code": 3,
   "data_version": 2,
-  "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v2.0.0/fit-self-v2.0.0.apk",
-  "apk_name": "fit-self-v2.0.0.apk",
+  "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v2.1.0/fit-self-v2.1.0.apk",
+  "apk_name": "fit-self-v2.1.0.apk",
   "apk_sha256": "…",
   "apk_size": 123456,
   "patch_url": "https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/patches/patch_v2.json",
@@ -57,10 +57,14 @@ fit-self-app/
 │   ├── keystore/fitself.jks.b64     # 自用签名密钥（base64）
 │   └── assets/www/                  # 全部界面（离线）
 │       ├── index.html  style.css  app.js  rhythm.js
+│       ├── img/ex/                  # 214 张动作示意图（free-exercise-db 原图压缩，420px 宽 JPEG）
+│       ├── img/plans/               # 8 张训练计划封面（760×475 JPEG）
 │       └── data/exercises.json  data/plans.json
 ├── scripts/
 │   ├── build_apk.sh                 # 不依赖 Gradle/Flutter，直接用 aapt2/javac/d8/apksigner 构建
 │   ├── make_icons.py                # 生成启动图标（Pillow）
+│   ├── fetch_images.py              # 下载并压缩 107 个开源动作 ×2 示意图 → assets/www/img/ex
+│   ├── fetch_covers.py              # 下载、裁切 8 张计划封面 → assets/www/img/plans
 │   ├── crawl_open.py                # 开源动作库抓取、清洗、翻译、补节奏 → exercises.json
 │   ├── crawl_douyin_meta.py         # 抖音动作元信息校验/维护（douyin_links.json）
 │   ├── douyin_links.json            # 抖音教学视频标题 + 链接（无视频文件）
@@ -89,13 +93,16 @@ fit-self-app/
 ```bash
 python3 scripts/make_icons.py
 python3 scripts/crawl_open.py
+python3 scripts/fetch_images.py     # 图片已内置时自动跳过
+python3 scripts/fetch_covers.py
 ./scripts/build_apk.sh              # 输出 dist/fit-self-v<version>.apk
 python3 tests/smoke_test.py         # 需要 playwright + chromium
 ```
 
 ## 数据来源与边界
 
-- 动作文字、肌群、原图：开源项目 [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db)（Unlicense），App 内每张动作图直接引用其 GitHub 原图地址。
+- 动作文字、肌群、示意图：开源项目 [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db)（Unlicense），214 张示意图压缩后打包在 App 内（`img/ex/`），缺失时自动回退 GitHub 原图再回退首字占位。
+- 训练计划封面：8 张 AI 生成的写实健身照片（无水印、画面无文字/品牌），打包在 `img/plans/`。
 - 抖音：只用检索到的标题与原视频分享链接（`scripts/douyin_links.json`），**不下载、不转存视频**，点击跳转抖音原链接。
 - 所有训练记录、设置、自建计划、本地音乐只存在手机本机；不上传任何服务器。
 - 音乐与节拍全部由 WebAudio 实时合成，不含任何版权音频素材。
