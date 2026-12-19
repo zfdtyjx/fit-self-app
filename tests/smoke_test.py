@@ -22,6 +22,9 @@ try:
             args=["--no-sandbox", "--autoplay-policy=no-user-gesture-required", "--disable-dev-shm-usage"])
         ctx = browser.new_context(viewport={"width": 400, "height": 860}, device_scale_factor=2)
         page = ctx.new_page()
+        # 冒烟测试针对内置基线数据（93 个动作）：拦截外网请求，避免线上真实热更新把动作数改写成 113
+        # 真实热更新链路由 tests/hot_update_live.py 单独验证
+        page.route("**/*", lambda route: route.abort() if "zfdtyjx/fit-self-app" in route.request.url else route.continue_())
         page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
         page.on("console", lambda m: errors.append("console." + m.type + ": " + m.text) if m.type == "error" else None)
         page.goto(f"http://127.0.0.1:{PORT}/index.html")
