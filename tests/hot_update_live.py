@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# 真实环境热更新验证：网页端直接连 GitHub raw 的 static/version.json + patch_v2.json
+# 真实环境热更新验证：网页端连线上 static/version.json + patch_v3.json（失败自动切 jsDelivr）
 import subprocess, time, sys, os, json
 from playwright.sync_api import sync_playwright
 
@@ -25,7 +25,7 @@ try:
         for _ in range(30):
             time.sleep(0.5)
             st = page.evaluate("({v: localStorage.getItem('fss_data_version'), n: JSON.parse(localStorage.getItem('fss_exercises_v1')||'[]').length})")
-            if str(st["v"]) == "2" and st["n"] == 113:
+            if str(st["v"]) == "3" and st["n"] == 113:
                 ok = True
                 break
         print("热更新后:", st, "ok=", ok)

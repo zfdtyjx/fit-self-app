@@ -1,6 +1,6 @@
 # 自健 FitSelf
 
-个人自用的安卓健身 App（v2.1 界面仿华为运动健康）：**首页今日三环 + 运动（训练计划 / 动作库）+ 数据（周统计 / 12 周热力图 / 体重 / 勋章）+ 我的（资料 / 设置 / 一键更新）**，内置实时合成运动音乐与节拍、热更新。
+个人自用的安卓健身 App（v2.2 界面仿华为运动健康）：**首页今日三环 + 运动（训练计划 / 动作库）+ 数据（周统计 / 12 周热力图 / 体重 / 勋章）+ 我的（资料 / 设置 / 一键更新）**，内置实时合成运动音乐与节拍、热更新。
 纯原生安卓壳（WebView + 离线网页资源），APK 约 3.7 MB（含 214 张动作示意图 + 8 张计划封面），不依赖任何商业服务，断网可练。
 
 - 最新安装包（GitHub Release 直链）：<https://github.com/zfdtyjx/fit-self-app/releases/latest>
@@ -10,9 +10,11 @@
 
 | 模块 | 说明 |
 | --- | --- |
-| 动作库 | 93 个动作（开源 free-exercise-db 89 个 + 自建 4 个），20 个动作可通过热更新补丁追加到 113 个；按肌群 / 器械 / 关键词筛选，动作详情含步骤、要点、常见错误、肌群、建议 BPM 与组次、内置开源示意图（2 帧点击切换，离线可见）；列表和训练播放器也带真实缩略图 |
+| 动作库 | 93 个动作（开源 free-exercise-db 89 个 + 自建 4 个），启动后自动热更新到 113 个；按肌群 / 器械 / 关键词筛选，动作详情含步骤、要点、常见错误、肌群、建议 BPM 与组次、内置开源示意图（2 帧点击切换，离线可见）；列表和训练播放器也带真实缩略图 |
 | 抖音教学 | 15 个动作带抖音教学视频链接（只保存标题 + 原视频分享链接，不下载视频，点击跳转抖音观看） |
-| 训练计划 | 8 套预设计划（全身新手、燃脂 HIIT、上肢推、上肢拉、下肢力量、核心腹肌、练后拉伸、晨间热身，均配写实健身封面）+ 自建 / 编辑 / 删除计划 |
+| 训练计划 | 8 套内置预设计划（全身新手、燃脂 HIIT、上肢推、上肢拉、下肢力量、核心腹肌、练后拉伸、晨间热身，均配写实健身封面）+ v3 热更新追加 2 套（出差酒店徒手 15 分钟、久坐肩颈腰背放松）+ 自建 / 编辑 / 删除计划 |
+| AI 教练示范 | AI 教练「小健」动态人物示范：按动作自动匹配深蹲 / 推撑 / 支撑 / 卷腹 / 跳跃 / 划船 / 推举 / 弯举 / 拉伸 / 髋铰链 10 种循环动作模式，动作详情和训练播放器（准备、组间休息）都能看到；可在设置里关闭 |
+| AI 要领讲解插播 | 动作详情点「听讲解」；训练中每个新动作开始前自动播报动作要领，训练中显示 AI 要领条可随时重听；调用手机系统中文 TTS（原生 `Bridge.speak`），没装语音引擎时只显示文字，可开关 |
 | 训练播放器 | 准备倒计时 → 训练 → 组间休息自动流转；次数型跟拍自动计数、时间型倒计时；暂停、+15 秒、+1 次、跳过动作、切歌、提前结束并保存 |
 | 运动音乐与节奏 | 4 种风格的**实时合成音乐**（热身 100 / 力量 120 / HIIT 148 / 拉伸 72 BPM，全部 WebAudio 合成，无版权素材）+ 节拍器 + “音乐+节拍”叠加；训练时每个动作自动切到自己的推荐 BPM；也支持选手机本地音乐循环播放并叠加节拍 |
 | 首页三环 | 仿华为运动健康：今日训练时长 / 活动消耗（千卡）/ 完成组数 三个圆环目标，可在「我的 → 编辑」里改每日目标；快捷开始（开始训练 / 燃脂 HIIT / 拉伸放松 / 动作库）；推荐训练卡片可横向滑动 |
@@ -27,21 +29,23 @@
 
 ```json
 {
-  "app_version": "2.1.0",
-  "version_code": 3,
-  "data_version": 2,
-  "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v2.1.0/fit-self-v2.1.0.apk",
-  "apk_name": "fit-self-v2.1.0.apk",
+  "app_version": "2.2.0",
+  "version_code": 4,
+  "data_version": 3,
+  "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v2.2.0/fit-self-v2.2.0.apk",
+  "apk_name": "fit-self-v2.2.0.apk",
   "apk_sha256": "…",
   "apk_size": 123456,
-  "patch_url": "https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/patches/patch_v2.json",
+  "patch_url": "https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/patches/patch_v3.json",
   "changelog": "更新日志"
 }
 ```
 
 1. **动作库热更新（轻量，无需重装）**
-   - App 启动和切回前台时（每 30 分钟最多一次）读取 `version.json`。
-   - `data_version` 比本地高 → 只下载 `patch_url` 指向的**增量补丁**（只含新增/修改的动作，约 18 KB）→ 合并进本机存储 → 更新本地数据版本，不重装、不丢记录。
+   - App 启动和切回前台时（每 30 分钟最多一次）读取 `version.json`；手动点“检查更新”也会立即检查。
+   - 多源自动回退：`raw.githubusercontent.com` → `cdn.jsdelivr.net` → `fastly.jsdelivr.net` → `gcore.jsdelivr.net`，单源超时 6–8 秒；补丁文件也走同一组源。
+   - `data_version` 比本地高 → 只下载 `patch_url` 指向的**增量补丁**（只含新增/修改的动作和计划，v3 约 19 KB）→ 合并进本机存储 → 更新本地数据版本，不重装、不丢记录。
+   - 检查状态如实显示：检查中显示“正在检查更新…”；全部源失败显示“上次检查失败 + 具体原因”；成功显示当前 App 版本、动作库版本、动作数和实际更新源，不再把失败误报成“已是最新”。
 2. **App 更新（页面 / 逻辑 / 版本升级）**
    - `app_version` 比当前高 → 设置页出现“发现新版本”，点“立即更新”由原生下载 GitHub Release 的 APK → 计算 SHA-256 与 `version.json` 比对 → 写入系统下载目录 → 调起系统安装器（首次需允许“安装未知应用”）。
    - 签名密钥固定（`app/keystore/fitself.jks`，仓库内以 `fitself.jks.b64` 备份），后续版本可直接覆盖安装。
@@ -69,20 +73,23 @@ fit-self-app/
 │   ├── crawl_douyin_meta.py         # 抖音动作元信息校验/维护（douyin_links.json）
 │   ├── douyin_links.json            # 抖音教学视频标题 + 链接（无视频文件）
 │   ├── extra_v2.py                  # 数据补丁 v2 的 20 个新增动作
+│   ├── extra_v3.py                  # 数据补丁 v3 动作基线（沿用 20 个，v3 新增在计划）
+│   ├── extra_plans_v3.py            # 数据补丁 v3 新增的 2 套训练计划
 │   └── gen_patch.py                 # 新旧库对比，生成增量补丁并更新 version.json
 ├── static/
 │   ├── version.json                 # 更新清单
-│   └── patches/patch_v2.json        # 增量补丁（由 Actions 生成并提交）
+│   └── patches/patch_v3.json        # 增量补丁（由 Actions 生成并提交）
 ├── tests/smoke_test.py              # headless Chromium 冒烟测试
+├── tests/ai_update_test.py          # 多源回退/失败提示 + AI 示范/讲解自动化测试
 └── .github/workflows/release.yml    # 推送 main → 生成数据 → 构建签名 APK → 发布 Release → 回写校验信息
 ```
 
 ## 维护流程
 
-**只更新动作库（高频，不重新打包 App）**
-1. 新增 `scripts/extra_v3.py`（或改 `douyin_links.json`）
-2. 把 `static/version.json` 的 `data_version` 改成 `3`
-3. 推送 main → Actions 重新生成动作库和 `static/patches/patch_v3.json` 并提交 → 手机端下次启动自动合并
+**只更新动作库 / 计划（高频，不重新打包 App）**
+1. 新增 `scripts/extra_v4.py`（动作）和/或 `scripts/extra_plans_v4.py`（计划）
+2. 把 `static/version.json` 的 `data_version` 改成 `4`
+3. 推送 main → Actions 重新生成 `static/patches/patch_v4.json` 并提交 → 手机端下次启动自动合并
 
 **更新 App（低频）**
 1. 改 `app/assets/www/*` 或原生 Java；同步把 `static/version.json` 的 `app_version` 加一（如 `1.1.0`）、`version_code` 加一、更新 `changelog`
@@ -97,6 +104,7 @@ python3 scripts/fetch_images.py     # 图片已内置时自动跳过
 python3 scripts/fetch_covers.py
 ./scripts/build_apk.sh              # 输出 dist/fit-self-v<version>.apk
 python3 tests/smoke_test.py         # 需要 playwright + chromium
+python3 tests/ai_update_test.py     # 热更新回退/失败提示 + AI 示范/讲解
 ```
 
 ## 数据来源与边界
@@ -106,3 +114,4 @@ python3 tests/smoke_test.py         # 需要 playwright + chromium
 - 抖音：只用检索到的标题与原视频分享链接（`scripts/douyin_links.json`），**不下载、不转存视频**，点击跳转抖音原链接。
 - 所有训练记录、设置、自建计划、本地音乐只存在手机本机；不上传任何服务器。
 - 音乐与节拍全部由 WebAudio 实时合成，不含任何版权音频素材。
+- AI 教练「小健」为内置矢量人物动画（非真人视频），AI 要领语音由手机系统中文 TTS 实时朗读；没有生成式模型依赖，离线可用。

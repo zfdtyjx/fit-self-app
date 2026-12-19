@@ -10,6 +10,8 @@
   3) 只把新增 / 修改过的动作写入 static/patches/patch_v<version>.json
   4) 同步更新 static/version.json 的 data_version / patch_url
 手机端启动 App 或点「检查更新」时只拉取这个增量补丁并合并到本地，不重装 APK。
+  5) 如存在 scripts/extra_plans_v<version>.py，同时生成新增内置计划的 plans_upsert
+手机端启动 App 或点「检查更新」时只拉取这个增量补丁并合并到本地，不重装 APK。
 """
 import json, os, sys, importlib.util, datetime
 
@@ -18,6 +20,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import crawl_open  # noqa: E402
 
 BASE_EX = os.path.join(ROOT, "app/assets/www/data/exercises.json")
+BASE_PLANS = os.path.join(ROOT, "app/assets/www/data/plans.json")
 STATIC_VER = os.path.join(ROOT, "static/version.json")
 PATCH_DIR = os.path.join(ROOT, "static/patches")
 
@@ -44,16 +47,31 @@ def main():
     old = json.load(open(BASE_EX, encoding="utf-8"))
     new = crawl_open.build(extra)
     upsert, delete = diff(old, new)
+    # 计划增量：只读基线 plans.json + 版本附加计划模块，不改写基线文件
+    old_plans = json.load(open(BASE_PLANS, encoding="utf-8"))
+    new_plans = list(old_plans)
+    plan_mod_path = os.path.join(ROOT, "scripts/extra_plans_v%d.py" % version)
+    if os.path.exists(plan_mod_path):
+        spec = importlib.util.spec_from_file_location("extra_plans", plan_mod_path)
+        m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+        have = {x["id"] for x in new_plans}
+        for pl in getattr(m, "PLANS", []):
+            if pl["id"] not in have:
+                new_plans.append(pl)
+    old_pmap = {x["id"]: x for x in old_plans}
+    new_pmap = {x["id"]: x for x in new_plans}
+    plans_upsert = [x for x in new_plans if x["id"] not in old_pmap or old_pmap[x["id"]] != x]
+    plans_delete = [x["id"] for x in old_plans if x["id"] not in new_pmap]
     os.makedirs(PATCH_DIR, exist_ok=True)
     patch = {
         "data_version": version,
         "base_data_version": version - 1,
         "created": datetime.date.today().isoformat(),
-        "note": "轻量化增量补丁：只包含新增/修改的动作，合并到手机本地 SQLite/本地存储",
+        "note": "轻量化增量补丁：只包含新增/修改的动作和训练计划，合并到手机本地存储",
         "exercises_upsert": upsert,
         "exercises_delete": delete,
-        "plans_upsert": [],
-        "plans_delete": [],
+        "plans_upsert": plans_upsert,
+        "plans_delete": plans_delete,
     }
     ppath = os.path.join(PATCH_DIR, "patch_v%d.json" % version)
     json.dump(patch, open(ppath, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
@@ -61,8 +79,9 @@ def main():
     ver["data_version"] = version
     ver["patch_url"] = "https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/patches/patch_v%d.json" % version
     json.dump(ver, open(STATIC_VER, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-    print("旧版动作 %d -> 新版 %d | 补丁 upsert %d, delete %d | %s (%d bytes)" % (
-        len(old), len(new), len(upsert), len(delete), ppath, os.path.getsize(ppath)))
+    print("动作 %d -> %d | upsert %d, delete %d | 计划 %d -> %d | upsert %d, delete %d | %s (%d bytes)" % (
+        len(old), len(new), len(upsert), len(delete), len(old_plans), len(new_plans),
+        len(plans_upsert), len(plans_delete), ppath, os.path.getsize(ppath)))
 
 
 if __name__ == "__main__":

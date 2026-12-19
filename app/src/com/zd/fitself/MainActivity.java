@@ -11,6 +11,7 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.MediaStore;
 import android.provider.Settings;
+import android.speech.tts.TextToSpeech;
 import android.util.Log;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -37,6 +38,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;
+import java.util.Locale;
 
 /**
  * 自健 FitSelf · 安卓壳
@@ -49,6 +51,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> filePathCallback;
     private Uri pendingApkUri;
+    private TextToSpeech tts;
+    private volatile boolean ttsReady = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -125,6 +129,18 @@ public class MainActivity extends Activity {
                 }
             }
         });
+        try {
+            tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
+                @Override public void onInit(int status) {
+                    if (status == TextToSpeech.SUCCESS && tts != null) {
+                        try {
+                            int r = tts.setLanguage(Locale.CHINA);
+                            ttsReady = (r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED);
+                        } catch (Exception ignored) {}
+                    }
+                }
+            });
+        } catch (Exception ignored) {}
         web.loadUrl("https://" + HOST + "/index.html");
     }
 
@@ -194,6 +210,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        try { if (tts != null) { tts.stop(); tts.shutdown(); } } catch (Exception ignored) {}
         try { if (web != null) { web.destroy(); } } catch (Exception ignored) {}
         super.onDestroy();
     }
@@ -246,12 +263,12 @@ public class MainActivity extends Activity {
     class Bridge {
         @JavascriptInterface
         public String getVersionName() {
-            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "2.1.0"; }
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "2.2.0"; }
         }
 
         @JavascriptInterface
         public int getVersionCode() {
-            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 2; }
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 4; }
         }
 
         @JavascriptInterface
@@ -269,6 +286,22 @@ public class MainActivity extends Activity {
                 if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(t, VibrationEffect.DEFAULT_AMPLITUDE));
                 else v.vibrate(t);
             } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
+        public void speak(final String text) {
+            if (text == null || text.length() == 0) return;
+            try {
+                if (tts != null && ttsReady) {
+                    tts.stop();
+                    tts.speak(text.length() > 480 ? text.substring(0, 480) : text, TextToSpeech.QUEUE_FLUSH, null, "fitself");
+                }
+            } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
+        public void stopSpeak() {
+            try { if (tts != null) tts.stop(); } catch (Exception ignored) {}
         }
 
         @JavascriptInterface

@@ -1,11 +1,11 @@
 {
-  "app_version": "2.1.0",
-  "version_code": 3,
-  "data_version": 2,
-  "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v2.1.0/fit-self-v2.1.0.apk",
-  "apk_name": "fit-self-v2.1.0.apk",
-  "apk_sha256": "23df6cf927ec565c0700b246875dd73b79819f0f64f2d8aa12f6f84185455ab6",
-  "apk_size": 4042884,
-  "patch_url": "https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/patches/patch_v2.json",
-  "changelog": "界面图片与排版升级 2.1：\n· 8 套训练计划配真实健身封面照片，动作库 107 个动作配内置示意图（离线可见）\n· 动作详情大图、训练播放器动作缩略图、动作列表真实缩略图，缺图动作保留首字占位\n· 动作详情支持 2 张示意图点击切换\n· 运动页计划行改为独立小标签（动作数 / 时长 / 千卡 / 类型），不再被挤成省略号\n· 首页三环 0% 时也显示三色淡环，进度更直观\n· 我的页补齐每日目标行，勋章文字不再断行错位，筛选条可横滑提示\n· 360px 窄屏适配检查通过；data_version 仍为 2，动作库补丁不变，仅更新 App"
+  "app_version": "2.2.0",
+  "version_code": 4,
+  "data_version": 3,
+  "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v2.2.0/fit-self-v2.2.0.apk",
+  "apk_name": "fit-self-v2.2.0.apk",
+  "apk_sha256": "",
+  "apk_size": 0,
+  "patch_url": "https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/patches/patch_v3.json",
+  "changelog": "轻量更新修复 + AI 教练示范 2.2：\n· 热更新加固：GitHub raw 连不上自动切换 jsDelivr CDN 镜像，带请求超时；检查失败会明确显示原因，不再误报“已是最新”\n· 动作库升级到 v3（仍只下几十 KB 增量补丁）：新增 2 套内置计划「出差酒店徒手 15 分钟」「久坐肩颈腰背放松」\n· 新增 AI 教练「小健」人物动态示范：按动作类型循环演示深蹲/推撑/支撑/卷腹/跳跃/划船/推举/弯举/拉伸等动作\n· 新增 AI 动作要领讲解插播：动作详情可点「听讲解」，训练准备和组间休息时自动插播要领，支持手机中文语音朗读（可在我的-节奏与音乐里开关）"
 }
