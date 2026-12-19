@@ -1,0 +1,7 @@
+build/
+dist/
+app/keystore/*.jks
+tests/*.png
+__pycache__/
+*.pyc
+.DS_Store

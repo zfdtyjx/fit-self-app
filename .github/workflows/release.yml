@@ -1,0 +1,122 @@
+name: Build APK & Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: "!contains(github.event.head_commit.message || '', '[skip ci]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Bootstrap source from payload (first run only)
+        run: |
+          if [ ! -f app/assets/www/app.js ] && [ -d .payload ]; then
+            echo "==> 首次运行：从 .payload 还原源码"
+            cat .payload/chunk_*.txt | base64 -di | tar xJf - -C .
+            chmod +x scripts/build_apk.sh
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "chore: 初始化自健 FitSelf 源码 [skip ci]"
+            git push
+          fi
+          ls app/assets/www app/src/com/zd/fitself
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Pillow (for icon generation)
+        run: python3 -m pip install --quiet pillow
+
+      - name: Ensure Android SDK packages
+        run: |
+          if [ ! -d "$ANDROID_HOME/build-tools/35.0.0" ] || [ ! -d "$ANDROID_HOME/platforms/android-35" ]; then
+            SDKM="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)"
+            echo "sdkmanager: $SDKM"
+            yes | "$SDKM" --licenses >/dev/null 2>&1 || true
+            "$SDKM" "build-tools;35.0.0" "platforms;android-35" >/dev/null
+          fi
+          ls "$ANDROID_HOME/build-tools/35.0.0" | head -5
+
+      - name: Generate icons / data / hot-update patch
+        run: |
+          python3 scripts/make_icons.py
+          python3 scripts/crawl_open.py
+          DATA_VERSION=$(python3 -c "import json;print(json.load(open('static/version.json',encoding='utf-8')).get('data_version',1))")
+          echo "data_version=$DATA_VERSION"
+          if [ "$DATA_VERSION" -gt 1 ] && [ -f "scripts/extra_v${DATA_VERSION}.py" ]; then
+            python3 scripts/gen_patch.py --extra "scripts/extra_v${DATA_VERSION}.py" --version "$DATA_VERSION"
+          fi
+
+      - name: Read version
+        id: ver
+        run: |
+          python3 - <<'PY'
+          import json, os
+          v = json.load(open('static/version.json', encoding='utf-8'))
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write('name=%s\n' % v['app_version'])
+              f.write('code=%s\n' % v.get('version_code', 1))
+          print('version', v['app_version'], v.get('version_code', 1), 'data', v['data_version'])
+          PY
+
+      - name: Build signed APK
+        env:
+          VERSION_NAME: ${{ steps.ver.outputs.name }}
+          VERSION_CODE: ${{ steps.ver.outputs.code }}
+        run: |
+          chmod +x scripts/build_apk.sh
+          ./scripts/build_apk.sh
+
+      - name: Publish GitHub Release and upload APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.ver.outputs.name }}
+        run: |
+          set -e
+          APK="dist/fit-self-v${VERSION}.apk"
+          SHA=$(sha256sum "$APK" | awk '{print $1}')
+          SIZE=$(stat -c %s "$APK")
+          NOTES="$(python3 -c "import json;print(json.load(open('static/version.json',encoding='utf-8')).get('changelog',''))")"
+          if gh release view "v${VERSION}" >/dev/null 2>&1; then
+            gh release edit "v${VERSION}" --title "自健 FitSelf v${VERSION}" --notes "$NOTES"
+            gh release upload "v${VERSION}" "$APK" --clobber
+          else
+            gh release create "v${VERSION}" "$APK" --title "自健 FitSelf v${VERSION}" --notes "$NOTES"
+          fi
+          python3 - "$VERSION" "$SHA" "$SIZE" "$GITHUB_REPOSITORY" <<'PY'
+          import json, sys
+          ver, sha, size, repo = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
+          p = 'static/version.json'
+          v = json.load(open(p, encoding='utf-8'))
+          v['apk_url'] = 'https://github.com/%s/releases/download/v%s/fit-self-v%s.apk' % (repo, ver, ver)
+          v['apk_name'] = 'fit-self-v%s.apk' % ver
+          v['apk_sha256'] = sha
+          v['apk_size'] = size
+          json.dump(v, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+          print('version.json updated:', v['apk_url'], sha[:12], size)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add static/version.json static/patches app/assets/www/data/exercises.json app/res 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -m "chore: 发布 v${VERSION}，同步 APK 校验信息与动作库数据 [skip ci]"
+            git push
+          fi
