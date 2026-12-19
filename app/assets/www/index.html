@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0c0e10">
+<meta name="format-detection" content="telephone=no">
+<title>自健 FitSelf</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#160c04" stroke-width="2.6" stroke-linecap="round"><path d="M7 7v10M17 7v10M3.5 9.5v5M20.5 9.5v5M7 12h10"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">自健</div>
+        <div class="brand-sub">FIT SELF</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <span class="ver-tag" id="top-ver">v1.0.0</span>
+      <span class="ver-tag" id="top-data">数据 v1</span>
+    </div>
+  </header>
+
+  <main id="page"></main>
+
+  <nav class="tabbar" id="tabbar">
+    <button data-tab="home" class="on"><svg viewBox="0 0 24 24"><path d="M6.5 7v10M17.5 7v10M3 9.5v5M21 9.5v5M6.5 12h11"/></svg><span>训练</span></button>
+    <button data-tab="plans"><svg viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5h6v2.5H9zM8.5 11h7M8.5 14.5h7M8.5 18h4"/></svg><span>计划</span></button>
+    <button data-tab="library"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/></svg><span>动作库</span></button>
+    <button data-tab="logs"><svg viewBox="0 0 24 24"><path d="M4 20h16M6.5 20v-6M11 20V8M15.5 20v-9M20 20V5"/></svg><span>记录</span></button>
+    <button data-tab="settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg><span>我的</span></button>
+  </nav>
+</div>
+
+<div id="sheet" class="overlay hidden"><div class="sheet-panel" id="sheet-body"></div></div>
+<div id="player" class="overlay player hidden"></div>
+<audio id="bgm-audio" loop playsinline></audio>
+<div id="toast" class="toast"></div>
+<input type="file" id="music-file" accept="audio/*" class="hidden">
+
+<script src="rhythm.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

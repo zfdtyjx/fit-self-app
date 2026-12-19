@@ -1,2 +1,99 @@
-# fit-self-app
-自健 FitSelf · 个人自用健身安卓 App：开源动作库 + 抖音教学元信息 + 实时合成运动音乐与节拍 + 动作库热更新与 App 内一键更新
+# 自健 FitSelf
+
+个人自用的安卓健身 App：**动作库（开源 + 抖音元信息）+ 训练计划 + 计时/计数 + 实时合成运动音乐与节拍 + 训练记录 + 热更新**。
+纯原生安卓壳（WebView + 离线网页资源），APK 约 100 KB，不依赖任何商业服务，断网可练。
+
+- 最新安装包（GitHub Release 直链）：<https://github.com/zfdtyjx/fit-self-app/releases/latest>
+- 更新清单（App 启动时自动读取）：<https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/version.json>
+
+## 功能
+
+| 模块 | 说明 |
+| --- | --- |
+| 动作库 | 93 个动作（开源 free-exercise-db 89 个 + 自建 4 个），20 个动作可通过热更新补丁追加到 113 个；按肌群 / 器械 / 关键词筛选，动作详情含步骤、要点、常见错误、肌群、建议 BPM 与组次、开源原图（2 帧可切换） |
+| 抖音教学 | 15 个动作带抖音教学视频链接（只保存标题 + 原视频分享链接，不下载视频，点击跳转抖音观看） |
+| 训练计划 | 8 套预设计划（全身新手、燃脂 HIIT、上肢推、上肢拉、下肢力量、核心腹肌、练后拉伸、晨间热身）+ 自建 / 编辑 / 删除计划 |
+| 训练播放器 | 准备倒计时 → 训练 → 组间休息自动流转；次数型跟拍自动计数、时间型倒计时；暂停、+15 秒、+1 次、跳过动作、切歌、提前结束并保存 |
+| 运动音乐与节奏 | 4 种风格的**实时合成音乐**（热身 100 / 力量 120 / HIIT 148 / 拉伸 72 BPM，全部 WebAudio 合成，无版权素材）+ 节拍器 + “音乐+节拍”叠加；训练时每个动作自动切到自己的推荐 BPM；也支持选手机本地音乐循环播放并叠加节拍 |
+| 记录与统计 | 每次训练自动落库；总次数 / 总时长 / 连续打卡天数 / 本周次数；最近 7 天柱状图；历史明细可展开、可删除 |
+| 单实例 | `launchMode="singleInstance"`，不会多开 |
+| 亮屏与震动 | 训练页自动 `FLAG_KEEP_SCREEN_ON`；开始 / 完成一组 / 结束震动提示 |
+
+## 更新机制（两套分开）
+
+`static/version.json` 是唯一更新清单：
+
+```json
+{
+  "app_version": "1.0.0",
+  "version_code": 1,
+  "data_version": 2,
+  "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v1.0.0/fit-self-v1.0.0.apk",
+  "apk_name": "fit-self-v1.0.0.apk",
+  "apk_sha256": "…",
+  "apk_size": 123456,
+  "patch_url": "https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/patches/patch_v2.json",
+  "changelog": "更新日志"
+}
+```
+
+1. **动作库热更新（轻量，无需重装）**
+   - App 启动和切回前台时（每 30 分钟最多一次）读取 `version.json`。
+   - `data_version` 比本地高 → 只下载 `patch_url` 指向的**增量补丁**（只含新增/修改的动作，约 18 KB）→ 合并进本机存储 → 更新本地数据版本，不重装、不丢记录。
+2. **App 更新（页面 / 逻辑 / 版本升级）**
+   - `app_version` 比当前高 → 设置页出现“发现新版本”，点“立即更新”由原生下载 GitHub Release 的 APK → 计算 SHA-256 与 `version.json` 比对 → 写入系统下载目录 → 调起系统安装器（首次需允许“安装未知应用”）。
+   - 签名密钥固定（`app/keystore/fitself.jks`，仓库内以 `fitself.jks.b64` 备份），后续版本可直接覆盖安装。
+
+## 目录结构
+
+```
+fit-self-app/
+├── app/
+│   ├── AndroidManifest.xml
+│   ├── res/                         # 图标、主题、字符串
+│   ├── src/com/zd/fitself/MainActivity.java   # 原生壳：资源拦截、文件选择、震动、亮屏、APK 下载校验安装
+│   ├── keystore/fitself.jks.b64     # 自用签名密钥（base64）
+│   └── assets/www/                  # 全部界面（离线）
+│       ├── index.html  style.css  app.js  rhythm.js
+│       └── data/exercises.json  data/plans.json
+├── scripts/
+│   ├── build_apk.sh                 # 不依赖 Gradle/Flutter，直接用 aapt2/javac/d8/apksigner 构建
+│   ├── make_icons.py                # 生成启动图标（Pillow）
+│   ├── crawl_open.py                # 开源动作库抓取、清洗、翻译、补节奏 → exercises.json
+│   ├── crawl_douyin_meta.py         # 抖音动作元信息校验/维护（douyin_links.json）
+│   ├── douyin_links.json            # 抖音教学视频标题 + 链接（无视频文件）
+│   ├── extra_v2.py                  # 数据补丁 v2 的 20 个新增动作
+│   └── gen_patch.py                 # 新旧库对比，生成增量补丁并更新 version.json
+├── static/
+│   ├── version.json                 # 更新清单
+│   └── patches/patch_v2.json        # 增量补丁（由 Actions 生成并提交）
+├── tests/smoke_test.py              # headless Chromium 冒烟测试
+└── .github/workflows/release.yml    # 推送 main → 生成数据 → 构建签名 APK → 发布 Release → 回写校验信息
+```
+
+## 维护流程
+
+**只更新动作库（高频，不重新打包 App）**
+1. 新增 `scripts/extra_v3.py`（或改 `douyin_links.json`）
+2. 把 `static/version.json` 的 `data_version` 改成 `3`
+3. 推送 main → Actions 重新生成动作库和 `static/patches/patch_v3.json` 并提交 → 手机端下次启动自动合并
+
+**更新 App（低频）**
+1. 改 `app/assets/www/*` 或原生 Java；同步把 `static/version.json` 的 `app_version` 加一（如 `1.1.0`）、`version_code` 加一、更新 `changelog`
+2. 推送 main → Actions 构建并覆盖上传 Release `v1.1.0` 的 APK，回写 `apk_url / apk_sha256 / apk_size`
+3. 手机端“检查更新”→“立即更新”→ 校验 → 系统安装
+
+**本地构建 / 自检**
+```bash
+python3 scripts/make_icons.py
+python3 scripts/crawl_open.py
+./scripts/build_apk.sh              # 输出 dist/fit-self-v<version>.apk
+python3 tests/smoke_test.py         # 需要 playwright + chromium
+```
+
+## 数据来源与边界
+
+- 动作文字、肌群、原图：开源项目 [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db)（Unlicense），App 内每张动作图直接引用其 GitHub 原图地址。
+- 抖音：只用检索到的标题与原视频分享链接（`scripts/douyin_links.json`），**不下载、不转存视频**，点击跳转抖音原链接。
+- 所有训练记录、设置、自建计划、本地音乐只存在手机本机；不上传任何服务器。
+- 音乐与节拍全部由 WebAudio 实时合成，不含任何版权音频素材。

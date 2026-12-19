@@ -1,0 +1,21 @@
+{
+  "_note": "抖音动作教学元信息（由 video_search 采集）：只保留标题、链接、发布时间、点赞数，不下载视频。crawl_douyin_meta.py 可校验并刷新本文件。",
+  "items": {
+    "squat": {"url": "https://www.iesdouyin.com/share/video/7639102910932542857", "title": "《杠铃深蹲》9个核心细节纠错，从握杠、站姿到发力全程讲透", "likes": 36153, "date": "2026-05-13"},
+    "bench": {"url": "https://www.iesdouyin.com/share/video/7258462228637142326", "title": "如何做一个完美的卧推？最直观的卧推教学", "likes": 246357, "date": "2023-07-22"},
+    "deadlift": {"url": "https://www.iesdouyin.com/share/video/7392149106313022757", "title": "掌握这几点硬拉技巧，足够让你成为健身房的焦点", "likes": 9820, "date": "2024-07-16"},
+    "pullup": {"url": "https://www.iesdouyin.com/share/video/7653650520359308586", "title": "告别无效引体向上！从0到1的突破", "likes": 72989, "date": "2026-06-21"},
+    "plank": {"url": "https://www.iesdouyin.com/share/video/7103439540693650691", "title": "你真的会做对平板支撑了吗？（保姆级教学）", "likes": 91100, "date": "2022-05-30"},
+    "burpee": {"url": "https://www.iesdouyin.com/share/video/7664047637540179240", "title": "全身高效燃脂：波比跳动作教学", "likes": 1147, "date": "2026-07-19"},
+    "pushup": {"url": "https://www.iesdouyin.com/share/video/7651235286084827045", "title": "标准俯卧撑：徒手练胸，发力细节教学", "likes": 38632, "date": "2026-06-14"},
+    "jacks": {"url": "https://www.iesdouyin.com/share/video/7037432915399331111", "title": "高强度全身燃脂：开合跳、高抬腿、深蹲跳", "likes": 2523, "date": "2021-12-03"},
+    "highknees": {"url": "https://www.iesdouyin.com/share/video/7534645150677519668", "title": "居家燃脂操：高抬腿+开合跳组合", "likes": 76, "date": "2025-08-08"},
+    "shoulderpress": {"url": "https://www.iesdouyin.com/share/video/7306079792481324338", "title": "哑铃推举详解：从拿放到完成一个高质量推举", "likes": 87976, "date": "2023-11-27"},
+    "curl": {"url": "https://www.iesdouyin.com/share/video/7599682851135141696", "title": "哑铃二头弯举：二头肌王牌动作细节教学", "likes": 95920, "date": "2026-01-26"},
+    "row": {"url": "https://www.iesdouyin.com/share/video/7310616629392510247", "title": "解锁屈髋，就解锁了杠铃划船", "likes": 260, "date": "2023-12-09"},
+    "hipthrust": {"url": "https://www.iesdouyin.com/share/video/7368853711906508041", "title": "如何做一个完美的臀推｜4步分解保姆级教学", "likes": 44258, "date": "2024-05-14"},
+    "crunch": {"url": "https://www.iesdouyin.com/share/video/7658497414495604002", "title": "标准卷腹：居家练腹，马甲线养成", "likes": 1985, "date": "2026-07-04"},
+    "lunge": {"url": "https://www.iesdouyin.com/share/video/7607072728592766587", "title": "弓步蹲小技巧：站距、上体、臀部发力", "likes": 4880, "date": "2026-02-15"},
+    "stretch": {"url": "https://www.iesdouyin.com/share/video/7236693042755915068", "title": "10分钟运动后全身拉伸完整版", "likes": 859751, "date": "2023-05-25"}
+  }
+}

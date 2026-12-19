@@ -1,0 +1,435 @@
+[
+ {
+  "id": "fullbody_beginner",
+  "name": "全身新手入门",
+  "tag": "入门 · 25分钟",
+  "desc": "一次练全身，徒手加哑铃，先把动作做标准。",
+  "style": "strength",
+  "bpm": 108,
+  "builtin": true,
+  "items": [
+   {
+    "ex": "Bodyweight_Squat",
+    "sets": 3,
+    "target": 15,
+    "rest": 60
+   },
+   {
+    "ex": "Pushups",
+    "sets": 3,
+    "target": 10,
+    "rest": 75
+   },
+   {
+    "ex": "One-Arm_Dumbbell_Row",
+    "sets": 3,
+    "target": 10,
+    "rest": 75
+   },
+   {
+    "ex": "Dumbbell_Shoulder_Press",
+    "sets": 3,
+    "target": 10,
+    "rest": 75
+   },
+   {
+    "ex": "Butt_Lift_Bridge",
+    "sets": 3,
+    "target": 12,
+    "rest": 45
+   },
+   {
+    "ex": "Plank",
+    "sets": 3,
+    "target": 30,
+    "rest": 45
+   },
+   {
+    "ex": "Crunches",
+    "sets": 3,
+    "target": 15,
+    "rest": 45
+   }
+  ]
+ },
+ {
+  "id": "hiit_burn",
+  "name": "燃脂 HIIT",
+  "tag": "高强度 · 18分钟",
+  "desc": "徒手高强度间歇，心率拉起来，没器械也能练。",
+  "style": "hiit",
+  "bpm": 148,
+  "builtin": true,
+  "items": [
+   {
+    "ex": "Jumping_Jacks",
+    "sets": 4,
+    "target": 40,
+    "rest": 20
+   },
+   {
+    "ex": "High_Knees",
+    "sets": 4,
+    "target": 30,
+    "rest": 20
+   },
+   {
+    "ex": "Mountain_Climbers",
+    "sets": 4,
+    "target": 30,
+    "rest": 20
+   },
+   {
+    "ex": "Burpees",
+    "sets": 4,
+    "target": 30,
+    "rest": 30
+   },
+   {
+    "ex": "Freehand_Jump_Squat",
+    "sets": 4,
+    "target": 30,
+    "rest": 30
+   },
+   {
+    "ex": "Plank",
+    "sets": 3,
+    "target": 45,
+    "rest": 30
+   }
+  ]
+ },
+ {
+  "id": "push_day",
+  "name": "上肢推：胸肩三头",
+  "tag": "力量 · 40分钟",
+  "desc": "卧推为核心，胸、肩、三头一次练透。",
+  "style": "strength",
+  "bpm": 120,
+  "builtin": true,
+  "items": [
+   {
+    "ex": "Barbell_Bench_Press_-_Medium_Grip",
+    "sets": 4,
+    "target": 10,
+    "rest": 120
+   },
+   {
+    "ex": "Dumbbell_Bench_Press",
+    "sets": 4,
+    "target": 10,
+    "rest": 90
+   },
+   {
+    "ex": "Incline_Dumbbell_Flyes",
+    "sets": 3,
+    "target": 12,
+    "rest": 60
+   },
+   {
+    "ex": "Dumbbell_Shoulder_Press",
+    "sets": 3,
+    "target": 10,
+    "rest": 90
+   },
+   {
+    "ex": "Side_Lateral_Raise",
+    "sets": 3,
+    "target": 15,
+    "rest": 60
+   },
+   {
+    "ex": "Triceps_Pushdown",
+    "sets": 3,
+    "target": 12,
+    "rest": 60
+   },
+   {
+    "ex": "Plank",
+    "sets": 3,
+    "target": 45,
+    "rest": 45
+   }
+  ]
+ },
+ {
+  "id": "pull_day",
+  "name": "上肢拉：背二头",
+  "tag": "力量 · 40分钟",
+  "desc": "引体/划船加弯举，把背和手臂练厚。",
+  "style": "strength",
+  "bpm": 120,
+  "builtin": true,
+  "items": [
+   {
+    "ex": "Pullups",
+    "sets": 4,
+    "target": 8,
+    "rest": 120
+   },
+   {
+    "ex": "Bent_Over_Barbell_Row",
+    "sets": 4,
+    "target": 10,
+    "rest": 90
+   },
+   {
+    "ex": "Wide-Grip_Lat_Pulldown",
+    "sets": 3,
+    "target": 10,
+    "rest": 90
+   },
+   {
+    "ex": "Seated_Cable_Rows",
+    "sets": 3,
+    "target": 12,
+    "rest": 75
+   },
+   {
+    "ex": "Face_Pull",
+    "sets": 3,
+    "target": 15,
+    "rest": 60
+   },
+   {
+    "ex": "Dumbbell_Bicep_Curl",
+    "sets": 3,
+    "target": 12,
+    "rest": 60
+   },
+   {
+    "ex": "Hammer_Curls",
+    "sets": 3,
+    "target": 12,
+    "rest": 60
+   }
+  ]
+ },
+ {
+  "id": "leg_day",
+  "name": "下肢力量：腿臀",
+  "tag": "力量 · 45分钟",
+  "desc": "深蹲硬拉打底，腿、臀、小腿全覆盖。",
+  "style": "strength",
+  "bpm": 120,
+  "builtin": true,
+  "items": [
+   {
+    "ex": "Barbell_Squat",
+    "sets": 4,
+    "target": 8,
+    "rest": 150
+   },
+   {
+    "ex": "Romanian_Deadlift",
+    "sets": 4,
+    "target": 10,
+    "rest": 90
+   },
+   {
+    "ex": "Leg_Press",
+    "sets": 3,
+    "target": 12,
+    "rest": 90
+   },
+   {
+    "ex": "Dumbbell_Lunges",
+    "sets": 3,
+    "target": 10,
+    "rest": 75
+   },
+   {
+    "ex": "Lying_Leg_Curls",
+    "sets": 3,
+    "target": 12,
+    "rest": 60
+   },
+   {
+    "ex": "Standing_Calf_Raises",
+    "sets": 4,
+    "target": 15,
+    "rest": 45
+   },
+   {
+    "ex": "Butt_Lift_Bridge",
+    "sets": 3,
+    "target": 15,
+    "rest": 45
+   }
+  ]
+ },
+ {
+  "id": "core_abs",
+  "name": "核心腹肌",
+  "tag": "核心 · 20分钟",
+  "desc": "平板加动态卷腹，把肚子练紧。",
+  "style": "strength",
+  "bpm": 110,
+  "builtin": true,
+  "items": [
+   {
+    "ex": "Plank",
+    "sets": 3,
+    "target": 45,
+    "rest": 45
+   },
+   {
+    "ex": "Crunches",
+    "sets": 3,
+    "target": 20,
+    "rest": 45
+   },
+   {
+    "ex": "Russian_Twist",
+    "sets": 3,
+    "target": 20,
+    "rest": 45
+   },
+   {
+    "ex": "Flat_Bench_Lying_Leg_Raise",
+    "sets": 3,
+    "target": 15,
+    "rest": 45
+   },
+   {
+    "ex": "Dead_Bug",
+    "sets": 3,
+    "target": 12,
+    "rest": 45
+   },
+   {
+    "ex": "Superman",
+    "sets": 3,
+    "target": 12,
+    "rest": 45
+   },
+   {
+    "ex": "Side_Bridge",
+    "sets": 3,
+    "target": 30,
+    "rest": 40
+   },
+   {
+    "ex": "Mountain_Climbers",
+    "sets": 3,
+    "target": 30,
+    "rest": 40
+   }
+  ]
+ },
+ {
+  "id": "stretch_cooldown",
+  "name": "练后全身拉伸",
+  "tag": "拉伸 · 10分钟",
+  "desc": "训练后放松全身肌肉，配 72 BPM 舒缓音乐。",
+  "style": "stretch",
+  "bpm": 72,
+  "builtin": true,
+  "douyin": "stretch",
+  "items": [
+   {
+    "ex": "Hamstring_Stretch",
+    "sets": 2,
+    "target": 30,
+    "rest": 5
+   },
+   {
+    "ex": "Quad_Stretch",
+    "sets": 2,
+    "target": 30,
+    "rest": 5
+   },
+   {
+    "ex": "Standing_Gastrocnemius_Calf_Stretch",
+    "sets": 2,
+    "target": 30,
+    "rest": 5
+   },
+   {
+    "ex": "Chest_And_Front_Of_Shoulder_Stretch",
+    "sets": 2,
+    "target": 30,
+    "rest": 5
+   },
+   {
+    "ex": "Triceps_Stretch",
+    "sets": 2,
+    "target": 30,
+    "rest": 5
+   },
+   {
+    "ex": "Childs_Pose",
+    "sets": 2,
+    "target": 30,
+    "rest": 5
+   },
+   {
+    "ex": "Seated_Glute",
+    "sets": 2,
+    "target": 30,
+    "rest": 5
+   },
+   {
+    "ex": "Upward_Stretch",
+    "sets": 2,
+    "target": 20,
+    "rest": 5
+   }
+  ],
+  "douyinUrl": "https://www.iesdouyin.com/share/video/7236693042755915068",
+  "douyinTitle": "10分钟运动后全身拉伸完整版（抖音）"
+ },
+ {
+  "id": "morning_warmup",
+  "name": "晨间唤醒热身",
+  "tag": "热身 · 8分钟",
+  "desc": "起床后活动关节、唤醒心肺，配 100 BPM 轻快节奏。",
+  "style": "warmup",
+  "bpm": 100,
+  "builtin": true,
+  "items": [
+   {
+    "ex": "Jumping_Jacks",
+    "sets": 2,
+    "target": 40,
+    "rest": 20
+   },
+   {
+    "ex": "Bodyweight_Squat",
+    "sets": 2,
+    "target": 15,
+    "rest": 30
+   },
+   {
+    "ex": "High_Knees",
+    "sets": 2,
+    "target": 30,
+    "rest": 30
+   },
+   {
+    "ex": "Butt_Lift_Bridge",
+    "sets": 2,
+    "target": 15,
+    "rest": 30
+   },
+   {
+    "ex": "Cat_Stretch",
+    "sets": 2,
+    "target": 30,
+    "rest": 15
+   },
+   {
+    "ex": "Shoulder_Stretch",
+    "sets": 2,
+    "target": 25,
+    "rest": 15
+   },
+   {
+    "ex": "Upward_Stretch",
+    "sets": 2,
+    "target": 20,
+    "rest": 15
+   }
+  ]
+ }
+]

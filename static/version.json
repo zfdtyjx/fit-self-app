@@ -1,0 +1,11 @@
+{
+  "app_version": "1.0.0",
+  "version_code": 1,
+  "data_version": 2,
+  "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v1.0.0/fit-self-v1.0.0.apk",
+  "apk_name": "fit-self-v1.0.0.apk",
+  "apk_sha256": "",
+  "apk_size": 0,
+  "patch_url": "https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/patches/patch_v2.json",
+  "changelog": "首个可用版本：\n· 93 个动作（开源 free-exercise-db 89 个 + 自建 4 个），15 个抖音教学视频跳转\n· 8 套预设计划 + 自建计划编辑器\n· 实时合成运动音乐 4 种风格（热身/力量/HIIT/拉伸）+ 节拍器 + 跟拍自动计数\n· 支持本地音乐 + 节拍叠加\n· 训练记录、7 天统计、连续打卡\n· 动作库热更新（增量补丁）+ App 内一键更新"
+}
