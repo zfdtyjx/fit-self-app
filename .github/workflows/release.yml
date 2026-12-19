@@ -125,3 +125,10 @@ jobs:
             git commit -m "chore: 发布 v${VERSION}，同步 APK 校验信息与动作库数据 [skip ci]"
             git push
           fi
+
+      - name: Purge jsDelivr hot-update cache
+        run: |
+          for p in static/version.json static/patches/patch_v2.json static/patches/patch_v3.json; do
+            curl -s --max-time 30 "https://purge.jsdelivr.net/gh/zfdtyjx/fit-self-app@main/$p" | head -c 300 || true
+            echo
+          done
