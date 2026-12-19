@@ -53,6 +53,11 @@ jobs:
           fi
           ls "$ANDROID_HOME/build-tools/35.0.0" | head -5
 
+      - name: Fetch bundled images (exercise illustrations + plan covers)
+        run: |
+          python3 scripts/fetch_images.py
+          python3 scripts/fetch_covers.py
+
       - name: Generate icons / data / hot-update patch
         run: |
           python3 scripts/make_icons.py
@@ -113,7 +118,7 @@ jobs:
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add static/version.json static/patches app/assets/www/data/exercises.json app/res 2>/dev/null || true
+          git add static/version.json static/patches app/assets/www/data/exercises.json app/assets/www/img app/res 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "nothing to commit"
           else
