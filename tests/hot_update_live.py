@@ -31,18 +31,20 @@ try:
         print("热更新后:", st, "ok=", ok)
         for s, u in net:
             print("  net", s, u[:110])
-        # 刷新后 UI 应显示 113 个动作
+        # 刷新后 UI 应显示 113 个动作（v2：运动页 / 动作库分段）
         page.reload()
         page.wait_for_selector(".hero", timeout=8000)
-        page.click('#tabbar button[data-tab="library"]')
+        page.click('#tabbar button[data-tab="sport"]')
+        page.wait_for_selector("#sport-seg")
+        page.click('#sport-seg button[data-id="library"]')
         page.wait_for_selector(".ex-item")
         assert ok, "热更新未生效"
         print("刷新后动作库卡片数:", page.locator(".ex-item").count(), "| 库统计:", page.locator("#lib-count").inner_text())
         names = [x.inner_text() for x in page.locator(".ex-name").all()]
         new_ones = [x for x in ["高抬腿", "原地慢跑", "靠墙静蹲", "熊爬"] if x in names]
         print("自建动作可见:", new_ones)
-        # 再触发一次检查更新：版本一致，应提示已是最新
-        page.click('#tabbar button[data-tab="settings"]')
+        # 再触发一次检查更新：版本一致，应提示已是最新（v2：我的页）
+        page.click('#tabbar button[data-tab="mine"]')
         page.wait_for_selector(".set-block")
         page.click('[data-act="check-update"]')
         time.sleep(2.5)
