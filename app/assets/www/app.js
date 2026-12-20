@@ -1305,7 +1305,7 @@
     // 无计步传感器/权限：用最近一段 GPS 轨迹的平均速度粗估（步幅按跑步 1.05 米、健走 0.68 米）
     var pts = O.points; if (pts.length < 3) return null;
     var last = pts[pts.length - 1], first = last;
-    for (var i = pts.length - 2; i >= 0; i--) { if (last.t - pts[i].t >= 4) { first = pts[i]; break; } }
+    for (var i = pts.length - 2; i >= 0; i--) { if (last.t - pts[i].t >= 4000) { first = pts[i]; break; } }
     var dts = (last.t - first.t) / 1000; if (dts < 4) return null;
     var d = haversine(first.lat, first.lng, last.lat, last.lng), spd = d / dts;
     if (spd < 0.4) return null;

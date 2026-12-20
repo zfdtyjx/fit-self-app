@@ -17,7 +17,7 @@ def check(name, cond, extra=""):
 STUB = """
 window.__spy = {vib: 0};
 window.FitApp = {
-  getVersionName: function(){ return '2.3.1'; }, getVersionCode: function(){ return 6; },
+  getVersionName: function(){ return '2.4.0'; }, getVersionCode: function(){ return 7; },
   openUrl: function(){}, vibrate: function(){ window.__spy.vib++; }, setKeepScreenOn: function(){},
   downloadAndInstall: function(){}, installPending: function(){}, speak: function(){}, stopSpeak: function(){},
   getPermissionStatus: function(){ return JSON.stringify({location:'granted', activity:'granted', notification:'granted', sdk:34}); },
