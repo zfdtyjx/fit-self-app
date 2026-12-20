@@ -1,5 +1,5 @@
-/* 自健 FitSelf v2.3 · 主程序（纯原生 JS，无框架依赖，离线可用）
- * 界面仿华为运动健康：首页三环 / 运动（计划+动作库）/ 数据（周统计+热力图+体重）/ 我的（勋章+设置+更新）
+/* 自健 FitSelf v2.4 · 主程序（纯原生 JS，无框架依赖，离线可用）
+ * 界面仿华为运动健康：首页三环 / 运动（计划+动作库+户外跑）/ 数据（周统计+热力图+体重）/ 我的（勋章+设置+更新）
  */
 (function () {
   'use strict';
@@ -10,7 +10,7 @@
     set: 'fss_settings_v1', last: 'fss_last_plan_v1', body: 'fss_body_v1'
   };
   var BUNDLED_DATA_VERSION = 1;
-  var APP_VERSION_FALLBACK = '2.3.1';
+  var APP_VERSION_FALLBACK = '2.4.0';
   // 更新源：GitHub raw 优先；连不上时自动回退到 jsDelivr 镜像（安哥拉等网络访问 raw 不稳时用）
   var UPDATE_SOURCES = [
     { name: 'GitHub raw', base: 'https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/' },
@@ -21,14 +21,14 @@
   var UPDATE_BASE = UPDATE_SOURCES[0].base;
   var AI_COACH_NAME = '小健';
   var REPO_URL = 'https://github.com/zfdtyjx/fit-self-app';
-  var STYLE_NAMES = { warmup: '热身激活', strength: '力量训练', hiit: 'HIIT 燃脂', stretch: '拉伸放松', local: '本地音乐' };
-  var STYLE_SHORT = { warmup: '热身', strength: '力量', hiit: 'HIIT', stretch: '拉伸', local: '自选' };
+  var STYLE_NAMES = { warmup: '热身激活', strength: '力量训练', hiit: 'HIIT 燃脂', stretch: '拉伸放松', run: '跑步配乐', local: '本地音乐' };
+  var STYLE_SHORT = { warmup: '热身', strength: '力量', hiit: 'HIIT', stretch: '拉伸', run: '跑步', local: '自选' };
   var STYLE_META = {
     warmup: { ch: '热', name: '热身激活' }, strength: { ch: '力', name: '力量训练' },
-    hiit: { ch: 'HIIT', name: 'HIIT 燃脂' }, stretch: { ch: '伸', name: '拉伸放松' }, local: { ch: '乐', name: '本地音乐' }
+    hiit: { ch: 'HIIT', name: 'HIIT 燃脂' }, stretch: { ch: '伸', name: '拉伸放松' }, run: { ch: '跑', name: '跑步配乐' }, local: { ch: '乐', name: '本地音乐' }
   };
   // 消耗估算用的 MET 值（运动当量，强度越高 MET 越大；按 MET × 体重kg × 小时 估算千卡）
-  var STYLE_MET = { warmup: 4.0, strength: 5.0, hiit: 8.0, stretch: 2.3, local: 5.0 };
+  var STYLE_MET = { warmup: 4.0, strength: 5.0, hiit: 8.0, stretch: 2.3, run: 7.0, local: 5.0 };
   var MODE_NAMES = { music: '纯音乐', both: '音乐+节拍', beat: '节拍器', off: '静音' };
   var STYLE_CYCLE = ['warmup', 'strength', 'hiit', 'stretch'];
   var STYLES_BPM = { warmup: 100, strength: 120, hiit: 148, stretch: 72 };
@@ -37,7 +37,7 @@
   var EQUIPS = ['全部', '徒手', '哑铃', '杠铃', '器械', '绳索', '其他'];
   var DEFAULT_SETTINGS = {
     style: 'plan', mode: 'both', bpm: 120, volume: 0.8, musicVol: 0.5, beatVol: 0.55,
-    follow: true, tempo: 'normal', cues: true, vibrate: true, autoRest: true, keepOn: true, aiDemo: true, aiVoice: true, notifyDone: true, musicName: '', musicSize: 0,
+    follow: true, tempo: 'normal', cues: true, vibrate: true, autoRest: true, keepOn: true, aiDemo: true, aiVoice: true, notifyDone: true, musicName: '', musicSize: 0, cadenceMusic: true,
     nickname: '自健', height: 180, weight: 91, dailyMin: 30, dailyKcal: 300, dailySets: 15, restDefault: 60
   };
   /* v2.3.1 训练节奏：次数型动作“跟拍计数”的最慢间隔（秒），避免节拍太快导致 1 组几秒就数完 */
@@ -51,10 +51,16 @@
   function tempoBpr(bpm, baseBpr) { var t = tempoInfo(), b = Math.max(60, Math.min(180, +bpm || 110)); var need = Math.ceil((t.sec * b) / 60 - 1e-6); return Math.max(1, +baseBpr || 1, need); }
   function tempoRepSec(bpr, bpm) { return Math.round(bpr * 60 / Math.max(60, Math.min(180, +bpm || 110)) * 10) / 10; }
   function applyTempoVisual() { try { document.documentElement.style.setProperty('--ai-t', String((TEMPO_AI_T[state.settings.tempo] || 1))); } catch (e) {} }
+  /* v2.4.0 步频自动配乐：户外跑/健走时把配乐 BPM 对齐到当前步频（每分钟步数）
+   * 跑步步频 130–195、健走 80–145；本地音乐没有原曲 BPM 信息，按基准步频（跑 165 / 走 115）做 0.85–1.15 倍保调变速，只是贴近步频，不是精确对齐 */
+  var CADENCE_RANGE = { run: { min: 130, max: 195, base: 165 }, walk: { min: 80, max: 145, base: 115 } };
+  function cadenceRange(mode) { return CADENCE_RANGE[mode] || CADENCE_RANGE.run; }
+  function cadenceTarget(spm, mode) { var r = cadenceRange(mode); return Math.max(r.min, Math.min(r.max, Math.round(spm))); }
+  function cadenceRatio(target, mode) { var r = cadenceRange(mode); return Math.max(0.85, Math.min(1.15, Math.round((target / r.base) * 100) / 100)); }
   var Bridge = window.FitApp || {};
   (function () {
     var fb = {
-      getVersionName: function () { return APP_VERSION_FALLBACK; }, getVersionCode: function () { return 6; },
+      getVersionName: function () { return APP_VERSION_FALLBACK; }, getVersionCode: function () { return 7; },
       openUrl: function (u) { window.open(u, '_blank'); }, vibrate: function () {},
       setKeepScreenOn: function () {}, downloadAndInstall: function () { toast('请在手机 App 内使用一键更新'); },
       installPending: function () {}, speak: function () {}, stopSpeak: function () {},
@@ -619,7 +625,7 @@
       var open = state.logOpen === l.id;
       html += '<div class="card log-card"><div class="log-top"><span class="log-name">' + esc(l.planName) + '</span><span class="log-date">' + fmtDate(l.start) + '</span></div>' +
         (l.outdoor
-          ? '<div class="log-meta"><span>距离 <b>' + ((l.distanceM || 0) / 1000).toFixed(2) + ' 公里</b></span><span>用时 <b>' + fmtMin(l.durationSec) + '</b></span>' + (l.pace && l.pace !== '--' ? '<span>配速 <b>' + esc(l.pace) + ' /公里</b></span>' : '') + '<span>消耗 <b>' + kcalOfLog(l) + ' 千卡</b></span></div>' +
+          ? '<div class="log-meta"><span>距离 <b>' + ((l.distanceM || 0) / 1000).toFixed(2) + ' 公里</b></span><span>用时 <b>' + fmtMin(l.durationSec) + '</b></span>' + (l.pace && l.pace !== '--' ? '<span>配速 <b>' + esc(l.pace) + ' /公里</b></span>' : '') + (l.cadence ? '<span>步频 <b>' + l.cadence + ' 步/分</b></span>' : '') + '<span>消耗 <b>' + kcalOfLog(l) + ' 千卡</b></span></div>' +
             '<div style="display:flex;justify-content:flex-end"><button class="log-del" data-act="del-log" data-id="' + esc(l.id) + '">删除</button></div></div>'
           : '<div class="log-meta"><span>用时 <b>' + fmtMin(l.durationSec) + '</b></span><span>消耗 <b>' + kcalOfLog(l) + ' 千卡</b></span><span>完成 <b>' + l.setsDone + '/' + l.totalSets + '</b> 组</span>' + (l.reps ? '<span>累计 <b>' + l.reps + '</b> 次</span>' : '') + '</div>' +
             (open ? '<div class="log-items">' + (l.results || []).map(function (r) { return esc(r.name) + ' 第' + r.set + '组：' + r.done + (r.mode === 'time' ? ' 秒' : ' 次') + (r.mode === 'reps' && r.target ? ' / 目标 ' + r.target : ''); }).join('<br>') + '</div>' : '') +
@@ -691,6 +697,7 @@
     var tNow = tempoInfo();
     html += '<div style="padding:12px 0;border-bottom:1px solid var(--line)"><div class="sr-title" style="font-size:14.5px;font-weight:700">训练节奏（跟拍计数速度）</div><div class="sr-desc" style="font-size:12px;color:var(--muted);margin:1px 0 8px">觉得数得太快就选“慢速”：次数型动作至少隔这么久才自动记 1 次，音乐节拍和时长型动作不受影响。当前：' + tNow.name + '，约 ' + tNow.sec + ' 秒 1 次</div><div class="chips">' +
       ['slow', 'normal', 'fast'].map(function (k) { var t = TEMPO_MODES[k]; return '<button class="chip' + (s.tempo === k ? ' on' : '') + '" data-act="set-tempo" data-id="' + k + '">' + t.name + ' · 约 ' + t.sec + ' 秒/次</button>'; }).join('') + '</div></div>';
+    html += '<div class="set-row"><div class="sr-main"><div class="sr-title">步频自动配乐（户外跑 / 健走）</div><div class="sr-desc">运动中用“运动与健身”计步传感器测你的实时步频（每分钟多少步），配乐速度自动跟着步频走：跑步对齐 130–195、健走对齐 80–145 BPM，每拍正好踩一步；步频变了音乐跟着变。选了本地音乐时按比例保调变速（基准：跑 165 / 走 115 步/分，微调 0.85–1.15 倍，只是贴近步频，不是精确对齐原曲）；没开计步权限时用 GPS 速度粗估</div></div><div class="switch' + (s.cadenceMusic ? ' on' : '') + '" data-act="toggle" data-id="cadenceMusic"></div></div>';
     html += '<div class="set-row"><div class="sr-main"><div class="sr-title">倒计时与提示音</div><div class="sr-desc">最后 3 秒“滴”声，开始/休息/结束有提示音</div></div><div class="switch' + (s.cues ? ' on' : '') + '" data-act="toggle" data-id="cues"></div></div>';
     html += '<div class="set-row"><div class="sr-main"><div class="sr-title">震动反馈</div><div class="sr-desc">开始、完成一组、结束时震动</div></div><div class="switch' + (s.vibrate ? ' on' : '') + '" data-act="toggle" data-id="vibrate"></div></div>';
     html += '<div class="set-row"><div class="sr-main"><div class="sr-title">AI 人物示范动作</div><div class="sr-desc">动作详情和训练中显示 AI 教练「' + AI_COACH_NAME + '」动态示范人物，跟着节拍循环演示动作</div></div><div class="switch' + (s.aiDemo ? ' on' : '') + '" data-act="toggle" data-id="aiDemo"></div></div>';
@@ -1238,14 +1245,98 @@
     if (state.tab === 'mine') render();
   }
 
-  /* ======================= 户外跑（GPS 定位 + 轨迹） ======================= */
+  /* ======================= 户外跑（GPS 定位 + 轨迹 + 步频自动配乐） ======================= */
   var O = {
     active: false, running: false, waitingPerm: false, mode: 'run',
     startAt: 0, endAt: 0, elapsedMs: 0, lastResume: 0, watchId: null, timer: 0,
-    lastPos: null, lat: null, lng: null, acc: null, distM: 0, points: [], result: null, err: '', gpsText: ''
+    lastPos: null, lat: null, lng: null, acc: null, distM: 0, points: [], result: null, err: '', gpsText: '',
+    // v2.4.0 步频配乐
+    musicStyle: '', cadSamples: [], cadSpm: 0, cadSrc: '', cadApplied: 0, cadRatio: 1, cadNextAt: 0,
+    cadSum: 0, cadN: 0, cadLastSensorT: 0, cadSensorN: -1
   };
   var OD_MODE = { run: { name: '户外跑', met: 7.0 }, walk: { name: '户外健走', met: 3.5 } };
   function odMode() { return OD_MODE[O.mode] || OD_MODE.run; }
+  /* ---- 步频测量：计步传感器优先（开机累计步数采样求每分钟步数），没有传感器时用 GPS 速度粗估 ---- */
+  function cadenceReset() {
+    O.musicStyle = ''; O.cadSamples = []; O.cadSpm = 0; O.cadSrc = ''; O.cadApplied = 0; O.cadRatio = 1;
+    O.cadSum = 0; O.cadN = 0; O.cadLastSensorT = 0; O.cadSensorN = -1;
+  }
+  function outdoorMusicStyle() {
+    var s = state.settings;
+    if (s.mode === 'off') return '';
+    return (s.style === 'local' && s.musicName) ? 'local' : 'run';
+  }
+  function startOutdoorMusic() {
+    var s = state.settings;
+    cadenceReset();
+    O.musicStyle = outdoorMusicStyle();
+    if (!O.musicStyle) return;
+    if (state.previewing) stopPreview();
+    Rhythm.onBeat = null;
+    Rhythm.setVolume(+s.volume || 0.8); Rhythm.setMusicVol(+s.musicVol || 0.5); Rhythm.setBeatVol(+s.beatVol || 0.55);
+    O.cadApplied = cadenceRange(O.mode).base;
+    if (O.musicStyle === 'local') Rhythm.setLocalRate(1);
+    Rhythm.configure({ style: O.musicStyle, mode: s.mode, bpm: O.cadApplied });
+    Rhythm.start();
+  }
+  function stopOutdoorMusic() {
+    try { Rhythm.stop(); } catch (e) {}
+    Rhythm.onBeat = null;
+    O.musicStyle = '';
+  }
+  // 每 500ms 采一次：返回 {spm, src} 或 null（还在攒数据）
+  function sampleCadence(now) {
+    var raw = -1;
+    try { raw = +Bridge.getSteps(); } catch (e) { raw = -1; }
+    if (raw >= 0) {
+      var arr = O.cadSamples;
+      if (O.cadSensorN < 0 || raw < O.cadSensorN) { arr.length = 0; O.cadSensorN = raw; }
+      O.cadSensorN = raw;
+      arr.push({ t: now, n: raw });
+      while (arr.length > 2 && now - arr[0].t > 10000) arr.shift();
+      var a = arr[0], b = arr[arr.length - 1], dt = (b.t - a.t) / 1000, dn = b.n - a.n;
+      if (dt >= 6 && dn >= 4) {
+        var r = cadenceRange(O.mode), spmS = dn / dt * 60;
+        if (spmS >= r.min * 0.6 && spmS <= r.max * 1.15) return { spm: spmS, src: 'sensor' };
+      }
+      // 有计步传感器但窗口还没攒满，先不切 GPS 估算
+      return null;
+    }
+    // 无计步传感器/权限：用最近一段 GPS 轨迹的平均速度粗估（步幅按跑步 1.05 米、健走 0.68 米）
+    var pts = O.points; if (pts.length < 3) return null;
+    var last = pts[pts.length - 1], first = last;
+    for (var i = pts.length - 2; i >= 0; i--) { if (last.t - pts[i].t >= 4) { first = pts[i]; break; } }
+    var dts = (last.t - first.t) / 1000; if (dts < 4) return null;
+    var d = haversine(first.lat, first.lng, last.lat, last.lng), spd = d / dts;
+    if (spd < 0.4) return null;
+    var stride = O.mode === 'run' ? 1.05 : 0.68;
+    return { spm: spd * 60 / stride, src: 'gps' };
+  }
+  function applyCadence(spm, src, now) {
+    var target = cadenceTarget(spm, O.mode);
+    O.cadSpm = Math.round(O.cadSpm ? (O.cadSpm * 0.5 + spm * 0.5) : spm);
+    O.cadSrc = src;
+    O.cadSum += O.cadSpm; O.cadN++;
+    if (!O.musicStyle || !state.settings.cadenceMusic) return;
+    if (O.cadApplied && Math.abs(target - O.cadApplied) < 3) return;
+    if (O.cadApplied && now < O.cadNextAt) return;
+    O.cadNextAt = now + 5000;
+    O.cadApplied = target;
+    var local = O.musicStyle === 'local';
+    if (local) { O.cadRatio = cadenceRatio(target, O.mode); Rhythm.setLocalRate(O.cadRatio); }
+    Rhythm.configure({ bpm: target });
+  }
+  function cadenceHTML() {
+    var s = state.settings, r = cadenceRange(O.mode);
+    if (!s.cadenceMusic) return '<span class="oc-ic">🎵</span><div class="oc-main"><b>步频自动配乐已关闭</b><span>在「我的 → 设置 → 步频自动配乐」打开后，户外运动会按步频自动换配乐速度</span></div>';
+    if (s.mode === 'off') return '<span class="oc-ic">🔇</span><div class="oc-main"><b>节拍模式是“静音”，没有配乐</b><span>到「我的 → 设置 → 节拍模式」选纯音乐 / 音乐+节拍后，跑步时按步频自动配乐</span></div>';
+    var srcTxt = O.cadSrc === 'sensor' ? '计步传感器' : (O.cadSrc === 'gps' ? 'GPS 速度估算' : '');
+    if (!O.cadSpm) return '<span class="oc-ic">🎵</span><div class="oc-main"><b>步频测量中… 起始 ' + r.base + ' BPM</b><span>先走/跑 6–10 秒测出步频，音乐自动对齐到你的步频（跑 ' + r.min + '–' + r.max + ' 步/分）</span></div>';
+    var music = O.musicStyle === 'local'
+      ? ('本地音乐 ' + O.cadRatio.toFixed(2) + '× 保调变速（基准 ' + r.base + ' 步/分）')
+      : ('跑步配乐 ' + O.cadApplied + ' BPM · 每拍一步');
+    return '<span class="oc-ic">👟</span><div class="oc-main"><b>步频 ' + O.cadSpm + ' 步/分<span class="oc-src">' + srcTxt + '</span></b><span>' + music + ' · 步频变了音乐跟着变</span></div>';
+  }
   function outdoorElapsed() {
     if (!O.active) return O.elapsedMs;
     return O.running ? O.elapsedMs + (Date.now() - O.lastResume) : O.elapsedMs;
@@ -1275,6 +1366,7 @@
         '<div class="stat-box"><b class="num">' + fmtClock(r.durationSec) + '</b><span>用时</span></div>' +
         '<div class="stat-box"><b class="num">' + paceStr(r.durationSec, r.distM) + '</b><span>平均配速 /公里</span></div>' +
         '<div class="stat-box"><b class="num">' + r.kcal + '<small>千卡</small></b><span>消耗（估算）</span></div></div>' +
+        (r.cadence ? '<div class="od-cad-done">👟 平均步频 ' + r.cadence + ' 步/分（已写入训练记录）</div>' : '') +
         '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn ghost" style="flex:1" data-act="od-clear">收起</button><button class="btn primary" style="flex:1" data-act="od-start">再运动一次</button></div></div>';
     } else if (O.active) {
       var el = outdoorElapsed(), km = O.distM / 1000;
@@ -1284,6 +1376,7 @@
         '<div class="od-m"><b class="num" id="od-pace">' + paceStr(el / 1000, O.distM) + '</b><span>配速 /公里</span></div>' +
         '<div class="od-m"><b class="num" id="od-kcal">' + outdoorKcal(el) + '</b><span>千卡</span></div></div>';
       html += '<div class="od-map"><canvas id="od-canvas" width="600" height="360"></canvas><span class="od-gps' + (O.err ? ' err' : (O.lat != null ? ' on' : '')) + '" id="od-gps">' + esc(O.gpsText || (O.lat != null ? 'GPS 已定位 ±' + Math.round(O.acc || 0) + ' 米' : '正在定位…')) + '</span></div>';
+      html += '<div class="od-cad" id="od-cad">' + cadenceHTML() + '</div>';
       html += '<div class="od-mode-row"><button class="chip' + (O.mode === 'run' ? ' on' : '') + '" data-act="od-mode" data-id="run">跑步 7 MET</button><button class="chip' + (O.mode === 'walk' ? ' on' : '') + '" data-act="od-mode" data-id="walk">健走 3.5 MET</button></div>';
       html += '<div class="od-actions">' + (O.running ? '<button class="btn soft" data-act="od-pause">暂停</button>' : '<button class="btn primary" data-act="od-resume">继续</button>') + '<button class="btn danger" data-act="od-stop">结束并保存</button></div>';
       if (O.err) html += '<div class="dim" style="font-size:11.5px;margin-top:8px;color:var(--danger)">' + esc(O.err) + '</div>';
@@ -1293,6 +1386,10 @@
       html += '<div class="od-mode-row"><button class="chip' + (O.mode === 'run' ? ' on' : '') + '" data-act="od-mode" data-id="run">跑步 7 MET</button><button class="chip' + (O.mode === 'walk' ? ' on' : '') + '" data-act="od-mode" data-id="walk">健走 3.5 MET</button></div>';
       html += '<div class="dim" style="font-size:12px;line-height:1.6;margin-top:8px">开始后手机实时定位，记录距离、用时、平均配速、估算千卡，并在下方画出轨迹；结束后写入“数据 → 训练记录”，同时计入首页三环。户外运动请留意路面与车辆。</div>';
       html += '<button class="btn primary lg" data-act="od-start" style="width:100%;margin-top:10px">▶ 开始' + esc(odMode().name) + '</button>';
+      var om = outdoorMusicStyle();
+      html += '<div class="od-tip">' + (!state.settings.cadenceMusic ? '🎵 步频自动配乐已关闭（在「我的 → 设置」里打开）'
+        : (!om ? '🔇 节拍模式是“静音”，本次不配乐（可在「我的 → 设置 → 节拍模式」改成纯音乐 / 音乐+节拍）'
+          : '🎵 开始后自动播放' + (om === 'local' ? '本地音乐（按步频保调变速）' : '「跑步配乐」（实时合成，无版权素材）') + '，速度自动跟着你的步频（' + (O.mode === 'run' ? '跑步' : '健走') + ' ' + cadenceRange(O.mode).min + '–' + cadenceRange(O.mode).max + ' 步/分），每拍踩一步')) + '</div>';
     }
     html += '</div>';
     refreshSteps();
@@ -1383,6 +1480,7 @@
       g.textContent = O.gpsText || (O.lat != null ? 'GPS 已定位 ±' + Math.round(O.acc || 0) + ' 米' : '正在定位…');
       g.className = 'od-gps' + (O.err ? ' err' : (O.lat != null ? ' on' : ''));
     }
+    var c = document.getElementById('od-cad'); if (c) c.innerHTML = cadenceHTML();
     drawOutdoorCanvas();
   }
   function beginOutdoorSession() {
@@ -1390,13 +1488,23 @@
     O.result = null; O.active = true; O.running = true; O.waitingPerm = false; O.paused = false;
     O.startAt = Date.now(); O.lastResume = Date.now(); O.elapsedMs = 0;
     O.lastPos = null; O.lat = null; O.lng = null; O.acc = null; O.distM = 0; O.points = []; O.err = ''; O.gpsText = '';
+    cadenceReset();
     try { if (state.settings.keepOn) Bridge.setKeepScreenOn(true); } catch (e) {}
+    startOutdoorMusic();
     startGeoWatch();
     clearInterval(O.timer); O.timer = setInterval(outdoorTick, 500);
     renderOutdoor();
-    toast('开始' + odMode().name + '，正在定位…', 2400);
+    toast('开始' + odMode().name + (O.musicStyle ? '，步频配乐已开启' : '') + '，正在定位…', 2400);
   }
-  function outdoorTick() { if (!O.active) return; updateOutdoorUI(); }
+  function outdoorTick() {
+    if (!O.active) return;
+    var now = Date.now();
+    if (O.running) {
+      var cad = sampleCadence(now);
+      if (cad) applyCadence(cad.spm, cad.src, now);
+    }
+    updateOutdoorUI();
+  }
   function startOutdoor() {
     O.result = null; O.err = ''; O.gpsText = '';
     if (!permGranted('location')) { O.waitingPerm = true; askPerm('location'); return; }
@@ -1405,11 +1513,15 @@
   function pauseOutdoor() {
     if (!O.active || !O.running) return;
     O.elapsedMs += Date.now() - O.lastResume; O.running = false; O.lastPos = null;
+    try { Rhythm.pause(); } catch (e) {}
     renderOutdoor();
   }
   function resumeOutdoor() {
     if (!O.active || O.running) return;
     O.running = true; O.lastResume = Date.now(); O.lastPos = null;
+    // 暂停期间不算步频：清空采样窗口，恢复后重新攒 6–10 秒
+    O.cadSamples = []; O.cadSensorN = -1;
+    if (O.musicStyle) { try { Rhythm.resume(); } catch (e2) {} }
     renderOutdoor();
   }
   function stopOutdoor() {
@@ -1417,23 +1529,25 @@
     if (O.running) { O.elapsedMs += Date.now() - O.lastResume; O.running = false; }
     O.endAt = Date.now();
     stopGeoWatch(); clearInterval(O.timer); O.timer = 0;
+    stopOutdoorMusic();
     try { Bridge.setKeepScreenOn(false); } catch (e) {}
     var durSec = Math.max(1, Math.round(O.elapsedMs / 1000));
     var kcal = outdoorKcal(O.elapsedMs), km = O.distM / 1000, mode = odMode();
     var name = mode.name + (km >= 0.05 ? ' ' + km.toFixed(2) + ' 公里' : '');
+    var avgCad = O.cadN ? Math.round(O.cadSum / O.cadN) : 0;
     var saved = false;
     if (O.elapsedMs >= 10000) {
       var log = {
         id: 'log_' + Date.now(), planId: 'outdoor', planName: name, start: new Date(O.startAt).toISOString(), end: new Date(O.endAt).toISOString(),
         durationSec: durSec, setsDone: 0, totalSets: 0, reps: 0, results: [], style: O.mode === 'run' ? 'hiit' : 'warmup', kcal: kcal,
-        outdoor: true, distanceM: Math.round(O.distM), pace: paceStr(durSec, O.distM)
+        outdoor: true, distanceM: Math.round(O.distM), pace: paceStr(durSec, O.distM), cadence: avgCad
       };
       state.logs.unshift(log); if (state.logs.length > 300) state.logs.length = 300; saveLogs();
       saved = true;
-      try { if (state.settings.notifyDone) Bridge.notifyDone('户外运动完成', name + ' · 用时 ' + fmtClock(durSec) + ' · ' + kcal + ' 千卡'); } catch (e2) {}
+      try { if (state.settings.notifyDone) Bridge.notifyDone('户外运动完成', name + ' · 用时 ' + fmtClock(durSec) + ' · ' + kcal + ' 千卡' + (avgCad ? ' · 步频 ' + avgCad + ' 步/分' : '')); } catch (e2) {}
     }
-    O.result = { name: name, distM: O.distM, durationSec: durSec, kcal: kcal, saved: saved };
-    O.active = false; O.points = []; O.lastPos = null;
+    O.result = { name: name, distM: O.distM, durationSec: durSec, kcal: kcal, saved: saved, cadence: avgCad };
+    O.active = false; O.points = []; O.lastPos = null; O.cadSamples = []; O.cadSpm = 0; O.cadApplied = 0;
     renderOutdoor();
     if (!saved) toast('运动时间太短（不足 10 秒），未记入训练记录', 2800);
   }

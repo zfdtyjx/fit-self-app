@@ -518,3 +518,13 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 
 /* v2.3.1 训练节奏：AI 示范动画速度跟随节奏设置（--ai-t：慢速 1.5 / 标准 1 / 快速 0.8） */
 .tempo-tip{font-size:12px;color:var(--muted);margin-top:4px}
+
+/* v2.4.0 步频自动配乐：户外跑页的步频/配乐状态条 */
+.od-cad{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,rgba(47,124,246,.10),rgba(18,183,106,.10));border:1px solid rgba(47,124,246,.18);border-radius:13px;padding:9px 11px;margin:0 0 8px}
+.od-cad .oc-ic{width:34px;height:34px;border-radius:11px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none;box-shadow:0 1px 3px rgba(20,40,80,.08)}
+.od-cad .oc-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.od-cad .oc-main b{font-size:14px;font-weight:900;color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.od-cad .oc-main span{font-size:11.5px;color:var(--muted);line-height:1.45}
+.od-cad .oc-src{font-size:10px;font-weight:700;color:var(--accent);background:rgba(47,124,246,.12);border-radius:20px;padding:1px 7px}
+.od-tip{font-size:12px;color:var(--muted);line-height:1.55;margin-top:9px}
+.od-cad-done{text-align:center;font-size:12.5px;font-weight:700;color:var(--accent);margin-top:8px}

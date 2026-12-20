@@ -1,6 +1,7 @@
 /* 自健 FitSelf · 节奏与运动音乐引擎（全部 WebAudio 实时合成，无版权素材、离线可用）
- * 风格：warmup 热身 / strength 力量 / hiit 燃脂 / stretch 拉伸 / local 本地音乐+节拍
+ * 风格：warmup 热身 / strength 力量 / hiit 燃脂 / stretch 拉伸 / run 跑步配乐 / local 本地音乐+节拍
  * 模式：music 纯音乐 / beat 纯节拍器 / both 音乐+节拍 / off 静音
+ * v2.4.0：新增 run（跑步配乐，BPM 由户外步频实时驱动）；local 支持保调变速（setLocalRate）
  */
 (function (global) {
   'use strict';
@@ -9,13 +10,15 @@
     strength: { name: '力量训练', bpm: 120 },
     hiit: { name: 'HIIT 燃脂', bpm: 148 },
     stretch: { name: '拉伸放松', bpm: 72 },
+    run: { name: '跑步配乐', bpm: 165 },
     local: { name: '本地音乐', bpm: 120 }
   };
   var CHORDS = {
     warmup: [[45, 52, 57, 60], [41, 48, 53, 57], [48, 55, 60, 64], [43, 50, 55, 59]],
     strength: [[50, 57, 62, 65], [46, 53, 58, 62], [41, 48, 53, 57], [48, 55, 60, 64]],
     hiit: [[45, 52, 57, 60], [45, 52, 57, 60], [41, 48, 53, 57], [43, 50, 55, 59]],
-    stretch: [[45, 52, 57, 64], [41, 48, 53, 60], [48, 55, 60, 64], [43, 50, 55, 62]]
+    stretch: [[45, 52, 57, 64], [41, 48, 53, 60], [48, 55, 60, 64], [43, 50, 55, 62]],
+    run: [[50, 57, 62, 66], [47, 54, 59, 62], [45, 52, 57, 61], [43, 50, 55, 59]]
   };
   function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 
@@ -37,6 +40,8 @@
     this.beatCount = 0;
     this.audioEl = null;
     this._srcNode = null;
+    this.localRate = 1;      // 本地音乐播放倍速（1 = 原速；步频配乐时在 0.85–1.15 之间微调，保调变速）
+    this.localBaseBpm = 0;   // 本地音乐“原速”对应的假设步频（0 = 不按步频对齐，用 1 倍速）
   }
 
   RhythmEngine.prototype.STYLES = STYLES;
@@ -82,6 +87,19 @@
   RhythmEngine.prototype.setVolume = function (v) { this.volume = v; if (this.master) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.03); };
   RhythmEngine.prototype.setMusicVol = function (v) { this.musicVol = v; if (this.musicBus) this.musicBus.gain.setTargetAtTime(v, this.ctx.currentTime, 0.03); };
   RhythmEngine.prototype.setBeatVol = function (v) { this.beatVol = v; if (this.beatBus) this.beatBus.gain.setTargetAtTime(v, this.ctx.currentTime, 0.03); };
+
+  /* 本地音乐保调变速：rate 1 = 原速；步频配乐时按 目标步频 / 基准步频 微调（限制在 0.85–1.15，避免变调、变怪） */
+  RhythmEngine.prototype.setLocalRate = function (rate) {
+    var r = Math.max(0.85, Math.min(1.15, +rate || 1));
+    this.localRate = r;
+    var el = this.audioEl || (global.document && document.getElementById('bgm-audio'));
+    if (el) {
+      this.audioEl = el;
+      try { el.preservesPitch = true; el.webkitPreservesPitch = true; el.mozPreservesPitch = true; } catch (e) {}
+      try { el.playbackRate = r; } catch (e2) {}
+    }
+    return r;
+  };
 
   RhythmEngine.prototype.bpmForStyle = function (style) { return (STYLES[style] || STYLES.strength).bpm; };
 
@@ -242,6 +260,23 @@
         var idx = [0, 2, 3, 6, 8, 10, 11, 14].indexOf(s);
         this._pluck(t, lp[idx], stepDur * 0.9, 0.13, true);
       }
+    } else if (style === 'run') {
+      // 跑步配乐：四拍底鼓 + 反拍拍手 + 推进贝斯 + 拨弦旋律，BPM 跟着步频走，每拍 = 一步
+      if (s % 4 === 0) this._kick(t, 1.0);
+      if (s === 14) this._kick(t, 0.42);
+      if (s === 4 || s === 12) this._clap(t, 0.6);
+      if (s % 2 === 0) this._hat(t, s === 6 || s === 14, s === 6 || s === 14 ? 0.4 : 0.3);
+      else if (s % 4 === 3) this._hat(t, false, 0.2);
+      if (s === 0) this._pad(t, [root, ch[1] + 12, ch[2] + 12], barDur, 0.042);
+      if (s % 2 === 0) {
+        var rp = [root - 12, root - 12, root, root - 12, root - 12, root, root - 5, root];
+        this._bass(t, rp[(s / 2) % 8], stepDur * 1.2, 0.48, 820);
+      }
+      if (s === 0 || s === 3 || s === 6 || s === 8 || s === 11 || s === 14) {
+        var rl = [ch[1] + 12, ch[2] + 12, ch[3] + 12, ch[2] + 12, ch[1] + 12, ch[3] + 12];
+        var ri = [0, 3, 6, 8, 11, 14].indexOf(s);
+        this._pluck(t, rl[ri], stepDur * 1.3, 0.13, true);
+      }
     } else if (style === 'stretch') {
       if (s === 0) {
         this._pad(t, [root, ch[1], ch[2] + 12, ch[3] + 12], barDur, 0.085);
@@ -302,6 +337,7 @@
     if (!self._srcNode) { try { self._srcNode = self.ctx.createMediaElementSource(self.audioEl); self._srcNode.connect(self.musicBus); } catch (e) { return; } }
     if (self.style === 'local' && self._musicWanted() && play) {
       try { self.audioEl.currentTime = 0; } catch (e) {}
+      try { self.audioEl.playbackRate = self.localRate || 1; } catch (e2) {}
       var p = self.audioEl.play(); if (p && p.catch) p.catch(function () {});
     } else {
       try { self.audioEl.pause(); } catch (e) {}
@@ -326,6 +362,8 @@
     this.playing = false;
     if (this._timer) { clearInterval(this._timer); this._timer = null; }
     this._syncLocalAudio(false);
+    this.localRate = 1;
+    if (this.audioEl) { try { this.audioEl.playbackRate = 1; } catch (e) {} }
     this.step = 0; this.beatCount = 0; this.lastBeatTime = 0;
   };
 
