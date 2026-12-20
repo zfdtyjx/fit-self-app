@@ -1,8 +1,19 @@
 package com.zd.fitself;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.ContentValues;
+import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -15,6 +26,7 @@ import android.speech.tts.TextToSpeech;
 import android.util.Log;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -48,11 +60,27 @@ public class MainActivity extends Activity {
     private static final String TAG = "FitSelf";
     private static final String HOST = "appassets.androidplatform.net";
     private static final int REQ_FILE = 1001;
+    private static final int REQ_PERM = 1002;
+    private static final String CHANNEL_ID = "fitself_train";
     private WebView web;
     private ValueCallback<Uri[]> filePathCallback;
     private Uri pendingApkUri;
     private TextToSpeech tts;
     private volatile boolean ttsReady = false;
+    private String pendingPermName = null;
+    private String pendingGeoOrigin = null;
+    private GeolocationPermissions.Callback pendingGeoCallback = null;
+    private SensorManager sensorMgr;
+    private Sensor stepSensor;
+    private volatile float stepValue = -1f;
+    private boolean stepListening = false;
+
+    private final SensorEventListener stepListener = new SensorEventListener() {
+        @Override public void onSensorChanged(SensorEvent event) {
+            if (event != null && event.values != null && event.values.length > 0) stepValue = event.values[0];
+        }
+        @Override public void onAccuracyChanged(Sensor sensor, int accuracy) { }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -78,6 +106,12 @@ public class MainActivity extends Activity {
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setTextZoom(100);
+        s.setGeolocationEnabled(true);
+        createNotificationChannel();
+        try {
+            sensorMgr = (SensorManager) getSystemService(SENSOR_SERVICE);
+            if (sensorMgr != null) stepSensor = sensorMgr.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
+        } catch (Exception ignored) {}
 
         web.addJavascriptInterface(new Bridge(), "FitApp");
         web.setWebViewClient(new WebViewClient() {
@@ -111,6 +145,18 @@ public class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+                if (hasPerm(Manifest.permission.ACCESS_FINE_LOCATION) || hasPerm(Manifest.permission.ACCESS_COARSE_LOCATION)) {
+                    callback.invoke(origin, true, false);
+                } else {
+                    pendingGeoOrigin = origin;
+                    pendingGeoCallback = callback;
+                    if (pendingPermName == null) pendingPermName = "location";
+                    requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_PERM);
+                }
+            }
+
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, WebChromeClient.FileChooserParams params) {
                 if (filePathCallback != null) {
@@ -183,6 +229,79 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            try {
+                NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                if (nm != null) {
+                    NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "训练提醒", NotificationManager.IMPORTANCE_DEFAULT);
+                    ch.setDescription("训练完成、户外运动完成等提醒");
+                    nm.createNotificationChannel(ch);
+                }
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private boolean hasPerm(String p) {
+        if (Build.VERSION.SDK_INT < 23) return true;
+        try { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; } catch (Exception e) { return false; }
+    }
+
+    /** 权限状态：location / activity / notification，返回 granted 或 denied */
+    private String permState(String name) {
+        if ("location".equals(name)) {
+            return (hasPerm(Manifest.permission.ACCESS_FINE_LOCATION) || hasPerm(Manifest.permission.ACCESS_COARSE_LOCATION)) ? "granted" : "denied";
+        }
+        if ("activity".equals(name)) {
+            if (Build.VERSION.SDK_INT < 29) return "granted";
+            return hasPerm(Manifest.permission.ACTIVITY_RECOGNITION) ? "granted" : "denied";
+        }
+        if ("notification".equals(name)) {
+            if (Build.VERSION.SDK_INT < 33) return "granted";
+            return hasPerm("android.permission.POST_NOTIFICATIONS") ? "granted" : "denied";
+        }
+        return "denied";
+    }
+
+    private String permStatusJSON() {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("location", permState("location"));
+            o.put("activity", permState("activity"));
+            o.put("notification", permState("notification"));
+            o.put("sdk", Build.VERSION.SDK_INT);
+            return o.toString();
+        } catch (Exception e) { return "{}"; }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQ_PERM) return;
+        boolean granted = false;
+        if (grantResults != null) {
+            for (int g : grantResults) { if (g == PackageManager.PERMISSION_GRANTED) { granted = true; break; } }
+        }
+        String name = pendingPermName;
+        pendingPermName = null;
+        try {
+            if (pendingGeoCallback != null) {
+                boolean geoOk = hasPerm(Manifest.permission.ACCESS_FINE_LOCATION) || hasPerm(Manifest.permission.ACCESS_COARSE_LOCATION);
+                pendingGeoCallback.invoke(pendingGeoOrigin, geoOk, false);
+                pendingGeoCallback = null;
+                pendingGeoOrigin = null;
+            }
+        } catch (Exception ignored) {}
+        try {
+            JSONObject o = new JSONObject();
+            o.put("type", "permission");
+            if (name != null) o.put("name", name);
+            o.put("granted", granted);
+            o.put("status", permStatusJSON());
+            emit(o.toString());
+        } catch (Exception ignored) {}
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -210,6 +329,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        try { if (sensorMgr != null && stepListening) sensorMgr.unregisterListener(stepListener); } catch (Exception ignored) {}
         try { if (tts != null) { tts.stop(); tts.shutdown(); } } catch (Exception ignored) {}
         try { if (web != null) { web.destroy(); } } catch (Exception ignored) {}
         super.onDestroy();
@@ -222,6 +342,17 @@ public class MainActivity extends Activity {
                 try { if (web != null) web.evaluateJavascript(js, null); } catch (Exception ignored) {}
             }
         });
+    }
+
+    private void emitPermission(String name, boolean granted) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("type", "permission");
+            if (name != null) o.put("name", name);
+            o.put("granted", granted);
+            o.put("status", permStatusJSON());
+            emit(o.toString());
+        } catch (Exception ignored) {}
     }
 
     private void emitSimple(String type, String key, String value) {
@@ -263,12 +394,95 @@ public class MainActivity extends Activity {
     class Bridge {
         @JavascriptInterface
         public String getVersionName() {
-            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "2.2.0"; }
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "2.3.1"; }
         }
 
         @JavascriptInterface
         public int getVersionCode() {
-            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 4; }
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 6; }
+        }
+
+        @JavascriptInterface
+        public String getPermissionStatus() { return permStatusJSON(); }
+
+        @JavascriptInterface
+        public void requestPermission(final String name) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        String[] reqs;
+                        if ("location".equals(name)) {
+                            reqs = new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION};
+                        } else if ("activity".equals(name)) {
+                            if (Build.VERSION.SDK_INT < 29) { emitPermission(name, true); return; }
+                            reqs = new String[]{Manifest.permission.ACTIVITY_RECOGNITION};
+                        } else if ("notification".equals(name)) {
+                            if (Build.VERSION.SDK_INT < 33) { emitPermission(name, true); return; }
+                            reqs = new String[]{"android.permission.POST_NOTIFICATIONS"};
+                        } else { return; }
+                        if ("granted".equals(permState(name))) { emitPermission(name, true); return; }
+                        pendingPermName = name;
+                        requestPermissions(reqs, REQ_PERM);
+                    } catch (Exception e) {
+                        emitPermission(name, false);
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void openAppSettings() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
+                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(i);
+                    } catch (Exception ignored) {}
+                }
+            });
+        }
+
+        /** 计步传感器累计步数（开机以来）；没有传感器或未授权 returns -1 */
+        @JavascriptInterface
+        public float getSteps() {
+            try {
+                if (stepSensor == null || sensorMgr == null) return -1f;
+                if (Build.VERSION.SDK_INT >= 29 && !hasPerm(Manifest.permission.ACTIVITY_RECOGNITION)) return -1f;
+                if (!stepListening) {
+                    stepListening = sensorMgr.registerListener(stepListener, stepSensor, SensorManager.SENSOR_DELAY_NORMAL);
+                }
+                return stepValue;
+            } catch (Exception e) { return -1f; }
+        }
+
+        @JavascriptInterface
+        public void notifyDone(final String title, final String text) {
+            try {
+                if (Build.VERSION.SDK_INT >= 33 && !hasPerm("android.permission.POST_NOTIFICATIONS")) return;
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        try {
+                            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                            if (nm == null) return;
+                            Intent open = new Intent(MainActivity.this, MainActivity.class);
+                            open.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+                            if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+                            PendingIntent pi = PendingIntent.getActivity(MainActivity.this, 0, open, flags);
+                            Notification.Builder b;
+                            if (Build.VERSION.SDK_INT >= 26) b = new Notification.Builder(MainActivity.this, CHANNEL_ID);
+                            else b = new Notification.Builder(MainActivity.this);
+                            b.setSmallIcon(android.R.drawable.ic_dialog_info)
+                             .setContentTitle(title == null ? "自健 FitSelf" : title)
+                             .setContentText(text == null ? "" : text)
+                             .setAutoCancel(true)
+                             .setContentIntent(pi);
+                            nm.notify((int) (System.currentTimeMillis() % 100000), b.build());
+                        } catch (Exception ignored) {}
+                    }
+                });
+            } catch (Exception ignored) {}
         }
 
         @JavascriptInterface

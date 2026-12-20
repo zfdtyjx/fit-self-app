@@ -407,64 +407,64 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 .arm-l{transform-origin:48px 56px}.arm-r{transform-origin:72px 56px}
 .leg-l{transform-origin:52px 88px}.leg-r{transform-origin:68px 88px}
 /* 深蹲 */
-.ai-demo[data-pattern="squat"] .ai-fig{animation:aiSquat 1.8s ease-in-out infinite}
-.ai-demo[data-pattern="squat"] .arm-l{animation:aiSquatArmL 1.8s ease-in-out infinite}
-.ai-demo[data-pattern="squat"] .arm-r{animation:aiSquatArmR 1.8s ease-in-out infinite}
+.ai-demo[data-pattern="squat"] .ai-fig{animation:aiSquat calc(1.8s * var(--ai-t,1)) ease-in-out infinite}
+.ai-demo[data-pattern="squat"] .arm-l{animation:aiSquatArmL calc(1.8s * var(--ai-t,1)) ease-in-out infinite}
+.ai-demo[data-pattern="squat"] .arm-r{animation:aiSquatArmR calc(1.8s * var(--ai-t,1)) ease-in-out infinite}
 @keyframes aiSquat{0%,100%{transform:translateY(0) scaleY(1)}45%,55%{transform:translateY(15px) scaleY(.86)}}
 @keyframes aiSquatArmL{0%,100%{transform:rotate(0)}45%,55%{transform:rotate(-72deg)}}
 @keyframes aiSquatArmR{0%,100%{transform:rotate(0)}45%,55%{transform:rotate(72deg)}}
 /* 俯卧撑 */
-.ai-demo[data-pattern="pushup"] .ai-fig{animation:aiPushup 1.5s ease-in-out infinite}
-.ai-demo[data-pattern="pushup"] .arm-l{animation:aiPushArmL 1.5s ease-in-out infinite}
-.ai-demo[data-pattern="pushup"] .arm-r{animation:aiPushArmR 1.5s ease-in-out infinite}
+.ai-demo[data-pattern="pushup"] .ai-fig{animation:aiPushup calc(1.5s * var(--ai-t,1)) ease-in-out infinite}
+.ai-demo[data-pattern="pushup"] .arm-l{animation:aiPushArmL calc(1.5s * var(--ai-t,1)) ease-in-out infinite}
+.ai-demo[data-pattern="pushup"] .arm-r{animation:aiPushArmR calc(1.5s * var(--ai-t,1)) ease-in-out infinite}
 @keyframes aiPushup{0%,100%{transform:translate(6px,-20px) rotate(58deg)}50%{transform:translate(4px,-9px) rotate(66deg)}}
 @keyframes aiPushArmL{0%,100%{transform:rotate(0)}50%{transform:rotate(30deg)}}
 @keyframes aiPushArmR{0%,100%{transform:rotate(0)}50%{transform:rotate(-30deg)}}
 /* 平板支撑 */
-.ai-demo[data-pattern="plank"] .ai-fig{transform:translate(6px,-18px) rotate(62deg);animation:aiPlank 2.2s ease-in-out infinite}
+.ai-demo[data-pattern="plank"] .ai-fig{transform:translate(6px,-18px) rotate(62deg);animation:aiPlank calc(2.2s * var(--ai-t,1)) ease-in-out infinite}
 @keyframes aiPlank{0%,100%{transform:translate(6px,-18px) rotate(62deg)}50%{transform:translate(6px,-20px) rotate(60.5deg)}}
 /* 有氧/开合跳 */
-.ai-demo[data-pattern="cardio"] .ai-fig{animation:aiJump .9s ease-in-out infinite}
-.ai-demo[data-pattern="cardio"] .arm-l{animation:aiJackL .9s ease-in-out infinite}
-.ai-demo[data-pattern="cardio"] .arm-r{animation:aiJackR .9s ease-in-out infinite}
-.ai-demo[data-pattern="cardio"] .leg-l{animation:aiLegOutL .9s ease-in-out infinite}
-.ai-demo[data-pattern="cardio"] .leg-r{animation:aiLegOutR .9s ease-in-out infinite}
+.ai-demo[data-pattern="cardio"] .ai-fig{animation:aiJump calc(.9s * var(--ai-t,1)) ease-in-out infinite}
+.ai-demo[data-pattern="cardio"] .arm-l{animation:aiJackL calc(.9s * var(--ai-t,1)) ease-in-out infinite}
+.ai-demo[data-pattern="cardio"] .arm-r{animation:aiJackR calc(.9s * var(--ai-t,1)) ease-in-out infinite}
+.ai-demo[data-pattern="cardio"] .leg-l{animation:aiLegOutL calc(.9s * var(--ai-t,1)) ease-in-out infinite}
+.ai-demo[data-pattern="cardio"] .leg-r{animation:aiLegOutR calc(.9s * var(--ai-t,1)) ease-in-out infinite}
 @keyframes aiJump{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 @keyframes aiJackL{0%,100%{transform:rotate(0)}50%{transform:rotate(-152deg)}}
 @keyframes aiJackR{0%,100%{transform:rotate(0)}50%{transform:rotate(152deg)}}
 @keyframes aiLegOutL{0%,100%{transform:rotate(0)}50%{transform:rotate(-15deg)}}
 @keyframes aiLegOutR{0%,100%{transform:rotate(0)}50%{transform:rotate(15deg)}}
 /* 卷腹 */
-.ai-demo[data-pattern="crunch"] .ai-fig{animation:aiCrunch 1.8s ease-in-out infinite}
-.ai-demo[data-pattern="crunch"] .arm-l,.ai-demo[data-pattern="crunch"] .arm-r{animation:aiCrunchArm 1.8s ease-in-out infinite}
+.ai-demo[data-pattern="crunch"] .ai-fig{animation:aiCrunch calc(1.8s * var(--ai-t,1)) ease-in-out infinite}
+.ai-demo[data-pattern="crunch"] .arm-l,.ai-demo[data-pattern="crunch"] .arm-r{animation:aiCrunchArm calc(1.8s * var(--ai-t,1)) ease-in-out infinite}
 @keyframes aiCrunch{0%,100%{transform:translate(0,12px) rotate(-60deg)}50%{transform:translate(-9px,4px) rotate(-78deg)}}
 @keyframes aiCrunchArm{0%,100%{transform:rotate(0)}50%{transform:rotate(-52deg)}}
 /* 划船 */
-.ai-demo[data-pattern="row"] .ai-fig{animation:aiRowBody 1.6s ease-in-out infinite}
-.ai-demo[data-pattern="row"] .arm-l{animation:aiRowArmL 1.6s ease-in-out infinite}
-.ai-demo[data-pattern="row"] .arm-r{animation:aiRowArmR 1.6s ease-in-out infinite}
+.ai-demo[data-pattern="row"] .ai-fig{animation:aiRowBody calc(1.6s * var(--ai-t,1)) ease-in-out infinite}
+.ai-demo[data-pattern="row"] .arm-l{animation:aiRowArmL calc(1.6s * var(--ai-t,1)) ease-in-out infinite}
+.ai-demo[data-pattern="row"] .arm-r{animation:aiRowArmR calc(1.6s * var(--ai-t,1)) ease-in-out infinite}
 @keyframes aiRowBody{0%,100%{transform:translateY(0)}50%{transform:translateY(7px) scaleY(.94)}}
 @keyframes aiRowArmL{0%,100%{transform:rotate(0)}50%{transform:rotate(-96deg)}}
 @keyframes aiRowArmR{0%,100%{transform:rotate(0)}50%{transform:rotate(96deg)}}
 /* 推举/推胸 */
-.ai-demo[data-pattern="press"] .arm-l{animation:aiPressL 1.5s ease-in-out infinite}
-.ai-demo[data-pattern="press"] .arm-r{animation:aiPressR 1.5s ease-in-out infinite}
+.ai-demo[data-pattern="press"] .arm-l{animation:aiPressL calc(1.5s * var(--ai-t,1)) ease-in-out infinite}
+.ai-demo[data-pattern="press"] .arm-r{animation:aiPressR calc(1.5s * var(--ai-t,1)) ease-in-out infinite}
 @keyframes aiPressL{0%,100%{transform:rotate(0)}45%,55%{transform:rotate(-158deg)}}
 @keyframes aiPressR{0%,100%{transform:rotate(0)}45%,55%{transform:rotate(158deg)}}
 /* 弯举/手臂 */
-.ai-demo[data-pattern="curl"] .arm-l{animation:aiCurlL 1.35s ease-in-out infinite}
-.ai-demo[data-pattern="curl"] .arm-r{animation:aiCurlR 1.35s ease-in-out infinite}
+.ai-demo[data-pattern="curl"] .arm-l{animation:aiCurlL calc(1.35s * var(--ai-t,1)) ease-in-out infinite}
+.ai-demo[data-pattern="curl"] .arm-r{animation:aiCurlR calc(1.35s * var(--ai-t,1)) ease-in-out infinite}
 @keyframes aiCurlL{0%,100%{transform:rotate(0)}45%,55%{transform:rotate(-118deg)}}
 @keyframes aiCurlR{0%,100%{transform:rotate(0)}45%,55%{transform:rotate(118deg)}}
 /* 髋铰链/硬拉臀桥 */
-.ai-demo[data-pattern="hinge"] .ai-fig{animation:aiHinge 1.9s ease-in-out infinite}
-.ai-demo[data-pattern="hinge"] .arm-l,.ai-demo[data-pattern="hinge"] .arm-r{animation:aiHingeArm 1.9s ease-in-out infinite}
+.ai-demo[data-pattern="hinge"] .ai-fig{animation:aiHinge calc(1.9s * var(--ai-t,1)) ease-in-out infinite}
+.ai-demo[data-pattern="hinge"] .arm-l,.ai-demo[data-pattern="hinge"] .arm-r{animation:aiHingeArm calc(1.9s * var(--ai-t,1)) ease-in-out infinite}
 @keyframes aiHinge{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(3px,7px) rotate(20deg)}}
 @keyframes aiHingeArm{0%,100%{transform:rotate(0)}50%{transform:rotate(28deg)}}
 /* 拉伸 */
-.ai-demo[data-pattern="stretch"] .ai-fig{animation:aiStretch 3s ease-in-out infinite}
-.ai-demo[data-pattern="stretch"] .arm-l{animation:aiStretchArmL 3s ease-in-out infinite}
-.ai-demo[data-pattern="stretch"] .arm-r{animation:aiStretchArmR 3s ease-in-out infinite}
+.ai-demo[data-pattern="stretch"] .ai-fig{animation:aiStretch calc(3s * var(--ai-t,1)) ease-in-out infinite}
+.ai-demo[data-pattern="stretch"] .arm-l{animation:aiStretchArmL calc(3s * var(--ai-t,1)) ease-in-out infinite}
+.ai-demo[data-pattern="stretch"] .arm-r{animation:aiStretchArmR calc(3s * var(--ai-t,1)) ease-in-out infinite}
 @keyframes aiStretch{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
 @keyframes aiStretchArmL{0%,100%{transform:rotate(0)}50%{transform:rotate(-140deg)}}
 @keyframes aiStretchArmR{0%,100%{transform:rotate(0)}50%{transform:rotate(140deg)}}
@@ -475,3 +475,46 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 .ai-live span:nth-child(2){flex:1;min-width:0}
 .ai-live-btn{flex:none;width:28px;height:28px;border-radius:50%;background:rgba(var(--accent-rgb),.1);color:var(--accent);font-size:13px;display:flex;align-items:center;justify-content:center}
 @media (max-width:360px){ .ai-fig-box{width:88px;height:108px} .ai-demo{gap:9px;padding:9px} .ai-cue-t span{display:none} }
+
+/* ---------- v2.3 权限与户外跑 ---------- */
+.step-card{width:100%;display:flex;align-items:center;gap:11px;text-align:left;margin-top:10px;padding:12px 14px;cursor:pointer}
+.step-card.static{cursor:default;margin-top:12px}
+.step-card .sc-ic{width:38px;height:38px;border-radius:12px;background:rgba(47,124,246,.12);display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.step-card .sc-main{flex:1;min-width:0}
+.step-card .sc-val{font-size:22px;font-weight:900;line-height:1.15;color:var(--text)}
+.step-card .sc-val small{font-size:12px;font-weight:600;color:var(--muted)}
+.step-card .sc-sub{font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.4}
+.step-card .sc-go{flex:none;font-size:12.5px;font-weight:800;color:var(--accent)}
+.perm-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.perm-row .prm-main{flex:1;min-width:0}
+.perm-row .sr-title{font-size:14.5px;font-weight:700;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.perm-badge{font-size:10.5px;font-weight:800;border-radius:20px;padding:1px 8px;line-height:1.6}
+.perm-badge.on{background:rgba(18,183,106,.12);color:var(--ok)}
+.perm-badge.off{background:rgba(245,158,11,.14);color:#b45309}
+.perm-box{display:flex;align-items:center;gap:10px;background:#fff7f5;border:1px solid #ffe1da;border-radius:13px;padding:10px 11px;margin:4px 0 10px}
+.perm-box.ok{background:#f0faf4;border-color:#cdebd9}
+.perm-box .pb-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.perm-box .pb-main b{font-size:13.5px}
+.perm-box .pb-main span{font-size:11.5px;color:var(--muted);line-height:1.45}
+.od-card{padding:14px}
+.od-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.od-head b{font-size:16px;font-weight:900;display:block}
+.od-head span{font-size:11.5px;color:var(--muted)}
+.od-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.od-m{background:var(--panel2);border-radius:13px;padding:9px 4px;text-align:center}
+.od-m b{display:block;font-size:20px;font-weight:900;line-height:1.2;color:var(--text)}
+.od-m span{font-size:10.5px;color:var(--muted)}
+.od-map{position:relative;border-radius:14px;overflow:hidden;background:#f7f9fb;border:1px solid var(--line);margin:8px 0 10px}
+.od-map canvas{display:block;width:100%;height:auto;aspect-ratio:5/3}
+.od-gps{position:absolute;left:8px;top:8px;font-size:11px;font-weight:700;background:rgba(255,255,255,.9);border-radius:20px;padding:2px 9px;color:var(--muted)}
+.od-gps.on{color:var(--ok)}
+.od-gps.err{color:var(--danger);max-width:calc(100% - 16px);white-space:normal}
+.od-mode-row{display:flex;gap:8px;margin:8px 0}
+.od-actions{display:flex;gap:8px;margin-top:10px}
+.od-actions .btn{flex:1}
+.od-done-t{font-size:14px;font-weight:800;color:var(--ok);text-align:center;margin-top:4px}
+.od-done-n{font-size:18px;font-weight:900;text-align:center;margin:4px 0 10px}
+@media (max-width:360px){ .od-m b{font-size:17px} .od-metrics{gap:4px} }
+
+/* v2.3.1 训练节奏：AI 示范动画速度跟随节奏设置（--ai-t：慢速 1.5 / 标准 1 / 快速 0.8） */
+.tempo-tip{font-size:12px;color:var(--muted);margin-top:4px}

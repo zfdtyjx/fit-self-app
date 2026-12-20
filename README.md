@@ -1,6 +1,6 @@
 # 自健 FitSelf
 
-个人自用的安卓健身 App（v2.2 界面仿华为运动健康）：**首页今日三环 + 运动（训练计划 / 动作库）+ 数据（周统计 / 12 周热力图 / 体重 / 勋章）+ 我的（资料 / 设置 / 一键更新）**，内置实时合成运动音乐与节拍、热更新。
+个人自用的安卓健身 App（v2.3.1 界面仿华为运动健康）：**首页今日三环 + 今日步数 + 运动（训练计划 / 动作库 / 户外跑）+ 数据（周统计 / 12 周热力图 / 体重 / 勋章）+ 我的（资料 / 权限与传感器 / 设置 / 一键更新）**，内置实时合成运动音乐与节拍、热更新。
 纯原生安卓壳（WebView + 离线网页资源），APK 约 3.7 MB（含 214 张动作示意图 + 8 张计划封面），不依赖任何商业服务，断网可练。
 
 - 最新安装包（GitHub Release 直链）：<https://github.com/zfdtyjx/fit-self-app/releases/latest>
@@ -15,11 +15,15 @@
 | 训练计划 | 8 套内置预设计划（全身新手、燃脂 HIIT、上肢推、上肢拉、下肢力量、核心腹肌、练后拉伸、晨间热身，均配写实健身封面）+ v3 热更新追加 2 套（出差酒店徒手 15 分钟、久坐肩颈腰背放松）+ 自建 / 编辑 / 删除计划 |
 | AI 教练示范 | AI 教练「小健」动态人物示范：按动作自动匹配深蹲 / 推撑 / 支撑 / 卷腹 / 跳跃 / 划船 / 推举 / 弯举 / 拉伸 / 髋铰链 10 种循环动作模式，动作详情和训练播放器（准备、组间休息）都能看到；可在设置里关闭 |
 | AI 要领讲解插播 | 动作详情点「听讲解」；训练中每个新动作开始前自动播报动作要领，训练中显示 AI 要领条可随时重听；调用手机系统中文 TTS（原生 `Bridge.speak`），没装语音引擎时只显示文字，可开关 |
+| 训练节奏（防太快） | 「我的 → 设置 → 训练节奏」可选慢速（约 3.2 秒/次）/ 标准（约 2.2 秒/次）/ 快速（约 1.5 秒/次）；跟拍计数按节奏换算成“每 N 拍 1 次”，不再每拍都算 1 次，换算结果直接写在动作详情和播放器里；AI 示范动画同步变速，音乐节拍不变 |
 | 训练播放器 | 准备倒计时 → 训练 → 组间休息自动流转；次数型跟拍自动计数、时间型倒计时；暂停、+15 秒、+1 次、跳过动作、切歌、提前结束并保存 |
 | 运动音乐与节奏 | 4 种风格的**实时合成音乐**（热身 100 / 力量 120 / HIIT 148 / 拉伸 72 BPM，全部 WebAudio 合成，无版权素材）+ 节拍器 + “音乐+节拍”叠加；训练时每个动作自动切到自己的推荐 BPM；也支持选手机本地音乐循环播放并叠加节拍 |
 | 首页三环 | 仿华为运动健康：今日训练时长 / 活动消耗（千卡）/ 完成组数 三个圆环目标，可在「我的 → 编辑」里改每日目标；快捷开始（开始训练 / 燃脂 HIIT / 拉伸放松 / 动作库）；推荐训练卡片可横向滑动 |
 | 数据与勋章 | 本周柱状图、本月训练次数 / 时长 / 消耗、近 12 周训练热力图、体重记录（用于消耗估算）、最近记录明细可展开可删除；10 枚成就勋章（初次打卡 / 连续 3·7·14 天 / 训练 10·30 次 / 累计 100·500 分钟 / 消耗 1000 千卡 / 单次 30 分钟） |
 | 消耗估算 | 按训练类型 MET（热身 4.0 / 力量 5.0 / HIIT 8.0 / 拉伸 2.3）× 体重(kg) × 时长(h) 估算千卡，结果标为“估算”，仅供参考 |
+| 户外跑 GPS | 运动页「户外跑」分段：跑步（7 MET）/ 健走（3.5 MET）两种模式，实时记录距离、用时、配速、估算千卡并画轨迹（Canvas 网格 + 起终点）；约 0.06 公里精度过滤，暂停不累计；结束后保存到训练记录（数据页显示距离/配速/千卡）；位置仅存本机、不上传，只在使用 App 时定位 |
+| 权限与传感器 | 我的页「权限与传感器」卡片：定位 / 运动与健身（计步）/ 通知 三项逐项显示状态，点「去开启」调起系统授权弹窗；被系统记住拒绝时点「打开」进系统应用设置；训练完成或户外运动结束发系统通知，可开关 |
+| 今日步数 | 读取手机计步传感器（Android 10+ 需“运动与健身”权限），按天保存当日基准，首页三环下方和户外跑页底部显示今日步数（打开 App 后累计） |
 | 单实例 | `launchMode="singleInstance"`，不会多开 |
 | 亮屏与震动 | 训练页自动 `FLAG_KEEP_SCREEN_ON`；开始 / 完成一组 / 结束震动提示 |
 
@@ -29,11 +33,11 @@
 
 ```json
 {
-  "app_version": "2.2.0",
-  "version_code": 4,
+  "app_version": "2.3.1",
+  "version_code": 6,
   "data_version": 3,
-  "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v2.2.0/fit-self-v2.2.0.apk",
-  "apk_name": "fit-self-v2.2.0.apk",
+  "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v2.3.1/fit-self-v2.3.1.apk",
+  "apk_name": "fit-self-v2.3.1.apk",
   "apk_sha256": "…",
   "apk_size": 123456,
   "patch_url": "https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/patches/patch_v3.json",
@@ -81,6 +85,8 @@ fit-self-app/
 │   └── patches/patch_v3.json        # 增量补丁（由 Actions 生成并提交）
 ├── tests/smoke_test.py              # headless Chromium 冒烟测试
 ├── tests/ai_update_test.py          # 多源回退/失败提示 + AI 示范/讲解自动化测试
+├── tests/permission_outdoor_test.py # v2.3 权限卡/步数/通知/户外跑 GPS 轨迹自动化测试
+├── tests/tempo_test.py              # v2.3.1 训练节奏（慢/标准/快）与跟拍计数速度自动化测试
 └── .github/workflows/release.yml    # 推送 main → 生成数据 → 构建签名 APK → 发布 Release → 回写校验信息
 ```
 
@@ -105,6 +111,8 @@ python3 scripts/fetch_covers.py
 ./scripts/build_apk.sh              # 输出 dist/fit-self-v<version>.apk
 python3 tests/smoke_test.py         # 需要 playwright + chromium
 python3 tests/ai_update_test.py     # 热更新回退/失败提示 + AI 示范/讲解
+python3 tests/permission_outdoor_test.py  # 权限/步数/通知/户外跑
+python3 tests/tempo_test.py          # 训练节奏与跟拍计数速度
 ```
 
 ## 数据来源与边界

@@ -145,9 +145,11 @@ try:
         page.click('[data-act="skip-rest"]')   # 立即开始
         time.sleep(0.3)
         check("进入训练中", "训练中" in page.locator(".p-phase").inner_text())
-        time.sleep(2.3)
+        wl = page.locator(".p-set").inner_text()
+        check("训练节奏（标准 2.2 秒/次 → 每 4 拍 1 次，约 2.7 秒）", "每 4 拍 1 次" in wl and "2.7 秒 1 次" in wl, wl)
+        time.sleep(6.0)
         rep1 = int(page.locator("#p-big").inner_text())
-        check("跟拍自动计数递增", rep1 >= 2, f"reps={rep1}")
+        check("跟拍自动计数递增（6 秒 2 次，不再每秒 1 次）", rep1 == 2, f"reps={rep1}")
         page.click('[data-act="add-rep"]')
         rep2 = int(page.locator("#p-big").inner_text())
         check("手动 +1 次", rep2 == rep1 + 1, f"{rep1}->{rep2}")

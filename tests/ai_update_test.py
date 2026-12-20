@@ -19,8 +19,8 @@ def check(name, cond, extra=""):
 SPY = """
 window.__spy = {spoken: [], stopped: 0, vib: 0};
 window.FitApp = {
-  getVersionName: function(){ return '2.2.0'; },
-  getVersionCode: function(){ return 4; },
+  getVersionName: function(){ return '2.3.1'; },
+  getVersionCode: function(){ return 6; },
   openUrl: function(){}, vibrate: function(){ window.__spy.vib++; },
   setKeepScreenOn: function(){}, downloadAndInstall: function(){}, installPending: function(){},
   speak: function(t){ window.__spy.spoken.push(t); }, stopSpeak: function(){ window.__spy.stopped++; }
@@ -138,7 +138,7 @@ try:
                 break
         check("更新框显示：上次检查失败", "上次检查失败" in ub, ub.replace("\n", " ")[:110])
         check("失败时不显示 已是最新", "已是最新" not in ub)
-        check("仍显示当前版本与动作数", "v2.2.0" in ub and "93 个动作" in ub, ub.replace("\n", " ")[:100])
+        check("仍显示当前版本与动作数", "v2.3.1" in ub and "93 个动作" in ub, ub.replace("\n", " ")[:100])
         page.screenshot(path=os.path.join(ROOT, "tests/shot_update_fail.png"))
 
         print("[5] 设置中 AI 开关生效")

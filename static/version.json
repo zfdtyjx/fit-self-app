@@ -1,11 +1,11 @@
 {
-  "app_version": "2.2.0",
-  "version_code": 4,
+  "app_version": "2.3.1",
+  "version_code": 6,
   "data_version": 3,
-  "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v2.2.0/fit-self-v2.2.0.apk",
-  "apk_name": "fit-self-v2.2.0.apk",
-  "apk_sha256": "183b001d72c1fdf0758dc1260f7655a2eb67c4e8731bb39f6058613ae419a34c",
-  "apk_size": 4051076,
+  "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v2.3.1/fit-self-v2.3.1.apk",
+  "apk_name": "fit-self-v2.3.1.apk",
+  "apk_sha256": "",
+  "apk_size": 0,
   "patch_url": "https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/patches/patch_v3.json",
-  "changelog": "轻量更新修复 + AI 教练示范 2.2：\n· 热更新加固：GitHub raw 连不上自动切换 jsDelivr CDN 镜像，带请求超时；检查失败会明确显示原因，不再误报“已是最新”\n· 动作库升级到 v3（仍只下几十 KB 增量补丁）：新增 2 套内置计划「出差酒店徒手 15 分钟」「久坐肩颈腰背放松」\n· 新增 AI 教练「小健」人物动态示范：按动作类型循环演示深蹲/推撑/支撑/卷腹/跳跃/划船/推举/弯举/拉伸等动作\n· 新增 AI 动作要领讲解插播：动作详情可点「听讲解」，训练准备和组间休息时自动插播要领，支持手机中文语音朗读（可在我的-节奏与音乐里开关）"
+  "changelog": "权限、户外跑与训练节奏 2.3.1：\n· 修复训练速度过快：跟拍计数不再“每拍算 1 次”，改为按训练节奏——慢速约 3.2 秒/次、标准约 2.2 秒/次、快速约 1.5 秒/次，在「我的 → 设置 → 训练节奏」切换；AI 示范动画同步变速，音乐节拍不变\n· 新增定位权限：运动页新增「户外跑 / 户外健走」分段，GPS 记录轨迹、距离、用时、配速、估算千卡，结束保存到训练记录（位置只存本机）\n· 新增“运动与健身”权限：读取手机计步传感器，首页和户外跑页显示今日步数\n· 新增通知权限：训练完成或户外运动完成后发系统通知提醒，可在我的页关闭\n· 我的页新增「权限与传感器」卡片：定位 / 运动与健身 / 通知 逐项显示状态并一键去开启；被系统记住拒绝时可一键打开系统应用设置\n· 说明：旧版只申请了联网、安装 APK（用于一键更新）、震动，没有定位/计步/通知代码，所以系统里看不到这些权限"
 }
