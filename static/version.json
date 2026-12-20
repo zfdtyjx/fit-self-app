@@ -4,8 +4,8 @@
   "data_version": 3,
   "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v2.3.1/fit-self-v2.3.1.apk",
   "apk_name": "fit-self-v2.3.1.apk",
-  "apk_sha256": "",
-  "apk_size": 0,
+  "apk_sha256": "60407b99019b726a32c318f679249f64a80e74e30e24b503082f931573b951ba",
+  "apk_size": 4059268,
   "patch_url": "https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/patches/patch_v3.json",
   "changelog": "权限、户外跑与训练节奏 2.3.1：\n· 修复训练速度过快：跟拍计数不再“每拍算 1 次”，改为按训练节奏——慢速约 3.2 秒/次、标准约 2.2 秒/次、快速约 1.5 秒/次，在「我的 → 设置 → 训练节奏」切换；AI 示范动画同步变速，音乐节拍不变\n· 新增定位权限：运动页新增「户外跑 / 户外健走」分段，GPS 记录轨迹、距离、用时、配速、估算千卡，结束保存到训练记录（位置只存本机）\n· 新增“运动与健身”权限：读取手机计步传感器，首页和户外跑页显示今日步数\n· 新增通知权限：训练完成或户外运动完成后发系统通知提醒，可在我的页关闭\n· 我的页新增「权限与传感器」卡片：定位 / 运动与健身 / 通知 逐项显示状态并一键去开启；被系统记住拒绝时可一键打开系统应用设置\n· 说明：旧版只申请了联网、安装 APK（用于一键更新）、震动，没有定位/计步/通知代码，所以系统里看不到这些权限"
 }
