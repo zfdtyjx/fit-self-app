@@ -1,6 +1,6 @@
 # 自健 FitSelf
 
-个人自用的安卓健身 App（v2.4.0 界面仿华为运动健康）：**首页今日三环 + 今日步数 + 运动（训练计划 / 动作库 / 户外跑）+ 数据（周统计 / 12 周热力图 / 体重 / 勋章）+ 我的（资料 / 权限与传感器 / 设置 / 一键更新）**，内置实时合成运动音乐与节拍、热更新。
+个人自用的安卓健身 App（v2.5.0 界面仿华为运动健康）：**首页今日三环 + 今日步数 + 运动（训练计划 / 动作库 / 户外跑）+ 数据（周统计 / 12 周热力图 / 体重 / 勋章）+ 我的（资料 / 权限与传感器 / 设置 / 一键更新）**，内置实时合成运动音乐与节拍、热更新。
 纯原生安卓壳（WebView + 离线网页资源），APK 约 3.7 MB（含 214 张动作示意图 + 8 张计划封面），不依赖任何商业服务，断网可练。
 
 - 最新安装包（GitHub Release 直链）：<https://github.com/zfdtyjx/fit-self-app/releases/latest>
@@ -13,7 +13,8 @@
 | 动作库 | 93 个动作（开源 free-exercise-db 89 个 + 自建 4 个），启动后自动热更新到 113 个；按肌群 / 器械 / 关键词筛选，动作详情含步骤、要点、常见错误、肌群、建议 BPM 与组次、内置开源示意图（2 帧点击切换，离线可见）；列表和训练播放器也带真实缩略图 |
 | 抖音教学 | 15 个动作带抖音教学视频链接（只保存标题 + 原视频分享链接，不下载视频，点击跳转抖音观看） |
 | 训练计划 | 8 套内置预设计划（全身新手、燃脂 HIIT、上肢推、上肢拉、下肢力量、核心腹肌、练后拉伸、晨间热身，均配写实健身封面）+ v3 热更新追加 2 套（出差酒店徒手 15 分钟、久坐肩颈腰背放松）+ 自建 / 编辑 / 删除计划 |
-| AI 教练示范 | AI 教练「小健」动态人物示范：按动作自动匹配深蹲 / 推撑 / 支撑 / 卷腹 / 跳跃 / 划船 / 推举 / 弯举 / 拉伸 / 髋铰链 10 种循环动作模式，动作详情和训练播放器（准备、组间休息）都能看到；可在设置里关闭 |
+| AI 真人示范视频（v2.5.0） | 动作详情页和训练播放器（准备、组间休息）优先播放 **AI 真人示范视频**（1080×1920 竖屏高清、带分解步骤）：下方章节条 ① 准备姿势 ② 屈髋下蹲 ③ 最低点停顿 ④ 发力站起 ⑤ 完整连贯 1 次，播放到哪一步自动高亮并显示要领，点步骤跳转；支持 0.5× 慢放 / 正常 1×、从头播放、🔊 听讲解。视频不打包进 APK（保持安装包轻量），首次打开时从 GitHub raw / jsDelivr 多镜像按需下载（约 1.7 MB/条）并存入本机 IndexedDB，之后离线可看；下载失败显示原因 + 重试，并自动回退矢量示范。**当前已上线 1 个（徒手深蹲）**，其余动作待视频生成额度恢复后按每批 2 条补齐 |
+| AI 教练示范（兜底） | AI 教练「小健」矢量动态人物示范：按动作自动匹配深蹲 / 推撑 / 支撑 / 卷腹 / 跳跃 / 划船 / 推举 / 弯举 / 拉伸 / 髋铰链 10 种循环动作模式；还没出真人视频的动作、或视频未加载出来时用它兜底；可在设置里关闭（关闭后视频和矢量都不显示） |
 | AI 要领讲解插播 | 动作详情点「听讲解」；训练中每个新动作开始前自动播报动作要领，训练中显示 AI 要领条可随时重听；调用手机系统中文 TTS（原生 `Bridge.speak`），没装语音引擎时只显示文字，可开关 |
 | 训练节奏（防太快） | 「我的 → 设置 → 训练节奏」可选慢速（约 3.2 秒/次）/ 标准（约 2.2 秒/次）/ 快速（约 1.5 秒/次）；跟拍计数按节奏换算成“每 N 拍 1 次”，不再每拍都算 1 次，换算结果直接写在动作详情和播放器里；AI 示范动画同步变速，音乐节拍不变 |
 | 训练播放器 | 准备倒计时 → 训练 → 组间休息自动流转；次数型跟拍自动计数、时间型倒计时；暂停、+15 秒、+1 次、跳过动作、切歌、提前结束并保存 |
@@ -34,11 +35,11 @@
 
 ```json
 {
-  "app_version": "2.4.0",
-  "version_code": 7,
+  "app_version": "2.5.0",
+  "version_code": 8,
   "data_version": 3,
-  "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v2.4.0/fit-self-v2.4.0.apk",
-  "apk_name": "fit-self-v2.4.0.apk",
+  "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v2.5.0/fit-self-v2.5.0.apk",
+  "apk_name": "fit-self-v2.5.0.apk",
   "apk_sha256": "…",
   "apk_size": 123456,
   "patch_url": "https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/patches/patch_v3.json",
@@ -51,7 +52,11 @@
    - 多源自动回退：`raw.githubusercontent.com` → `cdn.jsdelivr.net` → `fastly.jsdelivr.net` → `gcore.jsdelivr.net`，单源超时 6–8 秒；补丁文件也走同一组源。
    - `data_version` 比本地高 → 只下载 `patch_url` 指向的**增量补丁**（只含新增/修改的动作和计划，v3 约 19 KB）→ 合并进本机存储 → 更新本地数据版本，不重装、不丢记录。
    - 检查状态如实显示：检查中显示“正在检查更新…”；全部源失败显示“上次检查失败 + 具体原因”；成功显示当前 App 版本、动作库版本、动作数和实际更新源，不再把失败误报成“已是最新”。
-2. **App 更新（页面 / 逻辑 / 版本升级）**
+2. **AI 示范视频更新（v2.5.0，最轻量：只传视频文件，不重装 App、不发新版）**
+   - 示范视频放仓库 `static/videos/<动作 id>.mp4`（H.264 High / yuv420p / 无音轨 / faststart / 1080×1920），封面 `static/videos/posters/<动作 id>.jpg`，在 `static/videos/index.json` 的 `videos` 里登记 `src / poster / dur / size / sha256 / chapters[{t,label,tip}]`（动作 id 与 `data/exercises.json` 一致）。
+   - App 启动和每次检查更新时读取 `static/videos/index.json`（同样 raw → jsDelivr 多源回退），与内置 `data/demos.json` 合并后缓存到本机；新登记的动作自动在详情页和播放器出现视频，旧版 App 不用升级。
+   - 首次打开某动作详情时按需下载视频（约 1.7 MB/条，存 IndexedDB `demo:<动作 id>`），之后离线直接播。
+3. **App 更新（页面 / 逻辑 / 版本升级）**
    - `app_version` 比当前高 → 设置页出现“发现新版本”，点“立即更新”由原生下载 GitHub Release 的 APK → 计算 SHA-256 与 `version.json` 比对 → 写入系统下载目录 → 调起系统安装器（首次需允许“安装未知应用”）。
    - 签名密钥固定（`app/keystore/fitself.jks`，仓库内以 `fitself.jks.b64` 备份），后续版本可直接覆盖安装。
 
@@ -68,7 +73,7 @@ fit-self-app/
 │       ├── index.html  style.css  app.js  rhythm.js
 │       ├── img/ex/                  # 214 张动作示意图（free-exercise-db 原图压缩，420px 宽 JPEG）
 │       ├── img/plans/               # 8 张训练计划封面（760×475 JPEG）
-│       └── data/exercises.json  data/plans.json
+│       └── data/exercises.json  data/plans.json  data/demos.json   # 内置示范视频索引（与 static/videos/index.json 同内容）
 ├── scripts/
 │   ├── build_apk.sh                 # 不依赖 Gradle/Flutter，直接用 aapt2/javac/d8/apksigner 构建
 │   ├── make_icons.py                # 生成启动图标（Pillow）
@@ -83,12 +88,17 @@ fit-self-app/
 │   └── gen_patch.py                 # 新旧库对比，生成增量补丁并更新 version.json
 ├── static/
 │   ├── version.json                 # 更新清单
-│   └── patches/patch_v3.json        # 增量补丁（由 Actions 生成并提交）
+│   ├── patches/patch_v3.json        # 增量补丁（由 Actions 生成并提交）
+│   └── videos/                      # v2.5.0 AI 真人示范视频（不进 APK，按需下载）
+│       ├── index.json               # 示范视频索引（动作 id → 文件 / 封面 / 分解章节时间点）
+│       ├── Bodyweight_Squat.mp4     # 徒手深蹲 1080×1920 8 秒（seedance_2.0_fast 720p 生成 → 超分）
+│       └── posters/Bodyweight_Squat.jpg
 ├── tests/smoke_test.py              # headless Chromium 冒烟测试
 ├── tests/ai_update_test.py          # 多源回退/失败提示 + AI 示范/讲解自动化测试
 ├── tests/permission_outdoor_test.py # v2.3 权限卡/步数/通知/户外跑 GPS 轨迹自动化测试
 ├── tests/tempo_test.py              # v2.3.1 训练节奏（慢/标准/快）与跟拍计数速度自动化测试
 ├── tests/cadence_test.py            # v2.4.0 步频自动配乐（户外跑步频驱动 BPM / 本地音乐变速 / 设置开关）自动化测试
+├── tests/video_demo_test.py         # v2.5.0 AI 真人示范视频（加载/镜像回退/IndexedDB 缓存/离线回放/章节/慢放/兜底/播放器/窄屏）自动化测试
 └── .github/workflows/release.yml    # 推送 main → 生成数据 → 构建签名 APK → 发布 Release → 回写校验信息
 ```
 
@@ -116,7 +126,13 @@ python3 tests/ai_update_test.py     # 热更新回退/失败提示 + AI 示范/�
 python3 tests/permission_outdoor_test.py  # 权限/步数/通知/户外跑
 python3 tests/tempo_test.py          # 训练节奏与跟拍计数速度
 python3 tests/cadence_test.py        # 步频自动配乐
+python3 tests/video_demo_test.py     # v2.5.0 AI 真人示范视频
 ```
+
+**新增一个 AI 示范视频**
+1. 生成竖屏视频（9:16、约 8 秒、写实/干净背景、无文字无水印），`ffmpeg` 转成 1080×1920 H.264：`-an -c:v libx264 -preset slow -crf 25 -pix_fmt yuv420p -profile:v high -level 4.1 -r 24 -g 48 -movflags +faststart`（约 1.5–2 MB）
+2. 放到 `static/videos/<动作 id>.mp4`，抽 0.5s 帧存 `static/videos/posters/<动作 id>.jpg`
+3. 在 `static/videos/index.json` 的 `videos` 登记（`src / poster / dur / size / sha256 / chapters`），推到 main 即可；App 端下次检查更新自动出现
 
 ## 数据来源与边界
 
@@ -125,4 +141,5 @@ python3 tests/cadence_test.py        # 步频自动配乐
 - 抖音：只用检索到的标题与原视频分享链接（`scripts/douyin_links.json`），**不下载、不转存视频**，点击跳转抖音原链接。
 - 所有训练记录、设置、自建计划、本地音乐只存在手机本机；不上传任何服务器。
 - 音乐与节拍全部由 WebAudio 实时合成，不含任何版权音频素材（本地音乐变速用的是系统 WebView 的保调变速，只改播放倍速 0.85–1.15，不修改文件）。
-- AI 教练「小健」为内置矢量人物动画（非真人视频），AI 要领语音由手机系统中文 TTS 实时朗读；没有生成式模型依赖，离线可用。
+- AI 真人示范视频（v2.5.0）：用豆包视频生成模型 `seedance_2.0_fast`（720p、9:16、8 秒）生成，经本地 lanczos 超分到 1080×1920、H.264 CRF25 转码、去音轨（约 1.7 MB/条），画面无水印无文字；分解步骤字幕由 App 按 `chapters` 时间点叠加。托管在 GitHub 仓库 `static/videos/`，App 按需下载并缓存在本机。
+- AI 教练「小健」为内置矢量人物动画，在还没有真人视频的动作或视频加载失败时兜底；AI 要领语音由手机系统中文 TTS 实时朗读；离线可用。

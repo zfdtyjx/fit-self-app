@@ -48,6 +48,9 @@ def new_page(browser, mode):
             if mode == "all-blocked":
                 return route.abort()
             return route.fulfill(status=200, headers=CORS, body=PATCH)
+        # v2.5.0：示范视频/索引一律拦截，模拟“视频没加载出来”→ 应回退到「小健」矢量示范
+        if "/videos/" in u:
+            return route.abort()
         return route.continue_()
     page.route("**/*", handle)
     return ctx, page
@@ -87,6 +90,10 @@ try:
         time.sleep(0.2)
         page.locator('.ex-item:has-text("徒手深蹲")').first.click()
         page.wait_for_selector(".sheet-title")
+        # v2.5.0：徒手深蹲已上线 AI 真人示范视频；视频取不到时自动回退到矢量 AI 示范
+        page.wait_for_selector(".ai-video.failed", timeout=8000)
+        check("视频加载失败时回退到 AI 示范面板（.ai-video.failed + .ai-demo）", page.locator(".ai-video.failed").count() == 1 and page.locator(".ai-demo").count() == 1)
+        check("失败原因有提示且可重试", "没加载出来" in page.locator(".ai-video.failed").inner_text() and page.locator('.ai-video.failed [data-act="vd-retry"]').count() == 1, page.locator(".ai-video.failed").inner_text().replace("\n", " ")[:60])
         check("动作详情含 AI 示范面板", page.locator(".ai-demo").count() == 1)
         check("AI 示范人物 SVG 已渲染", page.locator(".ai-demo svg .ai-fig").count() == 1)
         pat = page.locator(".ai-demo").get_attribute("data-pattern")
@@ -155,6 +162,7 @@ try:
         page.locator(".ex-item").first.click()
         page.wait_for_selector(".sheet-title")
         check("关闭 AI 示范后详情无 .ai-demo", page.locator(".ai-demo").count() == 0)
+        check("关闭 AI 示范后也不加载 .ai-video", page.locator(".ai-video").count() == 0)
         ctx.close()
 
         print("[6] 360px 窄屏：AI 详情与播放器无横向溢出")

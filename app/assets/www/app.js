@@ -1,4 +1,4 @@
-/* 自健 FitSelf v2.4 · 主程序（纯原生 JS，无框架依赖，离线可用）
+/* 自健 FitSelf v2.5 · 主程序（纯原生 JS，无框架依赖，离线可用）
  * 界面仿华为运动健康：首页三环 / 运动（计划+动作库+户外跑）/ 数据（周统计+热力图+体重）/ 我的（勋章+设置+更新）
  */
 (function () {
@@ -10,7 +10,7 @@
     set: 'fss_settings_v1', last: 'fss_last_plan_v1', body: 'fss_body_v1'
   };
   var BUNDLED_DATA_VERSION = 1;
-  var APP_VERSION_FALLBACK = '2.4.0';
+  var APP_VERSION_FALLBACK = '2.5.0';
   // 更新源：GitHub raw 优先；连不上时自动回退到 jsDelivr 镜像（安哥拉等网络访问 raw 不稳时用）
   var UPDATE_SOURCES = [
     { name: 'GitHub raw', base: 'https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/' },
@@ -60,7 +60,7 @@
   var Bridge = window.FitApp || {};
   (function () {
     var fb = {
-      getVersionName: function () { return APP_VERSION_FALLBACK; }, getVersionCode: function () { return 7; },
+      getVersionName: function () { return APP_VERSION_FALLBACK; }, getVersionCode: function () { return 8; },
       openUrl: function (u) { window.open(u, '_blank'); }, vibrate: function () {},
       setKeepScreenOn: function () {}, downloadAndInstall: function () { toast('请在手机 App 内使用一键更新'); },
       installPending: function () {}, speak: function () {}, stopSpeak: function () {},
@@ -74,7 +74,7 @@
     exercises: [], plans: [], logs: [], body: [], settings: {}, dataVersion: BUNDLED_DATA_VERSION,
     appVersion: APP_VERSION_FALLBACK, tab: 'home', sportSeg: 'plans', remote: null, update: null, checking: false, lastCheck: 0,
     install: null, dataNote: false, exFrame: 0, editing: null, sheet: null, pickerQ: '', logOpen: null,
-    updateError: '', updateSource: '', lastCheckOk: false, dataError: '', lastPatchCount: 0,
+    updateError: '', updateSource: '', lastCheckOk: false, dataError: '', lastPatchCount: 0, demoRefreshing: false,
     perms: {}, steps: { ok: false, raw: -1, today: 0 }
   };
   var LIB = { q: '', group: '全部', equip: '全部' };
@@ -327,6 +327,7 @@
       return p.then(function () {
         state.update = (v.app_version && cmpVer(v.app_version, state.appVersion) > 0) ? v : null;
         state.checking = false;
+        refreshDemoIndex(false);
         refreshTopBadges(); if (state.tab === 'mine') render(); else refreshUpdateBox();
         if (manual) {
           if (dataUpdated) toast('动作库已热更新到 v' + state.dataVersion + '（' + state.exercises.length + ' 个动作）' + (state.update ? ' · 发现新版 App v' + state.update.app_version : ''), 2800);
@@ -700,7 +701,7 @@
     html += '<div class="set-row"><div class="sr-main"><div class="sr-title">步频自动配乐（户外跑 / 健走）</div><div class="sr-desc">运动中用“运动与健身”计步传感器测你的实时步频（每分钟多少步），配乐速度自动跟着步频走：跑步对齐 130–195、健走对齐 80–145 BPM，每拍正好踩一步；步频变了音乐跟着变。选了本地音乐时按比例保调变速（基准：跑 165 / 走 115 步/分，微调 0.85–1.15 倍，只是贴近步频，不是精确对齐原曲）；没开计步权限时用 GPS 速度粗估</div></div><div class="switch' + (s.cadenceMusic ? ' on' : '') + '" data-act="toggle" data-id="cadenceMusic"></div></div>';
     html += '<div class="set-row"><div class="sr-main"><div class="sr-title">倒计时与提示音</div><div class="sr-desc">最后 3 秒“滴”声，开始/休息/结束有提示音</div></div><div class="switch' + (s.cues ? ' on' : '') + '" data-act="toggle" data-id="cues"></div></div>';
     html += '<div class="set-row"><div class="sr-main"><div class="sr-title">震动反馈</div><div class="sr-desc">开始、完成一组、结束时震动</div></div><div class="switch' + (s.vibrate ? ' on' : '') + '" data-act="toggle" data-id="vibrate"></div></div>';
-    html += '<div class="set-row"><div class="sr-main"><div class="sr-title">AI 人物示范动作</div><div class="sr-desc">动作详情和训练中显示 AI 教练「' + AI_COACH_NAME + '」动态示范人物，跟着节拍循环演示动作</div></div><div class="switch' + (s.aiDemo ? ' on' : '') + '" data-act="toggle" data-id="aiDemo"></div></div>';
+    html += '<div class="set-row"><div class="sr-main"><div class="sr-title">AI 人物示范动作</div><div class="sr-desc">动作详情和训练中优先显示 AI 真人示范视频（高清竖屏、分步讲解，首次在线加载约 1–2 MB 后存到本机，离线可看；可 0.5× 慢放、点步骤跳转）；还没出视频的动作继续用 AI 教练「' + AI_COACH_NAME + '」矢量示范兜底。关闭后两样都不显示</div></div><div class="switch' + (s.aiDemo ? ' on' : '') + '" data-act="toggle" data-id="aiDemo"></div></div>';
     html += '<div class="set-row"><div class="sr-main"><div class="sr-title">AI 要领语音讲解（插播）</div><div class="sr-desc">开始每个新动作前自动插播讲解动作要领（调用手机系统中文语音；没装语音引擎时只显示文字）</div></div><div class="switch' + (s.aiVoice ? ' on' : '') + '" data-act="toggle" data-id="aiVoice"></div></div>';
     html += '<div class="set-row"><div class="sr-main"><div class="sr-title">试听当前节奏</div><div class="sr-desc">播放 8 秒音乐并叠加节拍，确认音量和速度</div></div><button class="btn ghost sm" data-act="preview">' + (state.previewing ? '停止试听' : '试听') + '</button></div>';
     html += '</div></div>';
@@ -733,6 +734,7 @@
     html += '<div class="set-block"><h3>版本与更新</h3><div class="card set-card">';
     html += '<div class="kv"><span>App 版本</span><b>v' + esc(state.appVersion) + '</b></div>';
     html += '<div class="kv"><span>动作库数据版本</span><b>v' + esc(state.dataVersion) + ' · ' + state.exercises.length + ' 个动作</b></div>';
+    html += '<div class="kv"><span>AI 真人示范视频</span><b>已上线 ' + demoCount() + ' 个动作 · 本机已缓存 ' + Object.keys(demoUrls).length + ' 个</b></div>';
     html += '<div class="kv"><span>开源动作（free-exercise-db）</span><b>' + state.exercises.filter(function (e) { return e.source === 'free-exercise-db'; }).length + ' 个</b></div>';
     html += '<div class="kv"><span>抖音教学链接（仅元信息）</span><b>' + state.exercises.filter(function (e) { return e.douyin; }).length + ' 个</b></div>';
     html += '<div class="set-row" style="padding-top:12px"><div class="sr-main"><div class="sr-title">检查更新</div><div class="sr-desc">动作库热更新：只下增量补丁，不重装 App；自动切换 GitHub raw / jsDelivr 镜像，失败会显示原因</div></div><button class="btn primary sm" data-act="check-update"' + (state.checking ? ' disabled' : '') + '>' + (state.checking ? '检查中…' : '检查更新') + '</button></div>';
@@ -784,7 +786,9 @@
     var html = '<div class="sheet-title">' + esc(ex.name) + '</div><div class="sheet-sub">' + esc(ex.nameEn || '') + ' · 来源：' + (ex.source === 'builtin' ? '自建动作' : 'free-exercise-db 开源库') + '</div>';
     html += '<div class="sheet-hero ' + (cnt ? 'hasimg' : '') + '" data-act="frame" data-id="' + exId + '"><span class="ph">' + (GROUP_CHARS[ex.groupName] || '练') + '</span>' + (cnt ? exImgTag(ex, fi, "this.parentNode.classList.remove('hasimg');this.remove();", true) : '') + (cnt > 1 ? '<span class="frame-tag">' + (fi + 1) + '/' + cnt + ' · 点图切换</span>' : '') + '</div>';
     html += '<div class="tag-row"><span class="chip accent">' + esc(ex.groupName) + '</span><span class="chip">' + esc(ex.equipmentName) + '</span><span class="chip">' + esc(ex.levelName || '入门') + '</span><span class="chip acid">节奏 ' + ex.bpm + ' BPM</span><span class="chip">每 ' + tempoBpr(ex.bpm, ex.beatsPerRep || 1) + ' 拍 1 次（约 ' + tempoRepSec(tempoBpr(ex.bpm, ex.beatsPerRep || 1), ex.bpm) + ' 秒）</span></div>';
-    html += '<div class="section-label">AI 人物示范 · 动作要领</div>' + aiDemoHTML(ex, false);
+    var vcfg = state.settings.aiDemo ? demoCfg(exId) : null;
+    if (vcfg) html += '<div class="section-label">AI 真人示范 · 分步讲解</div>' + videoDemoHTML(ex);
+    else html += '<div class="section-label">AI 人物示范 · 动作要领</div>' + aiDemoHTML(ex, false);
     html += '<div class="section-label">目标肌群</div><div class="tag-row">' + (ex.muscles || []).map(function (m) { return '<span class="chip">' + esc(m) + '</span>'; }).join('') + '</div>';
     html += '<div class="section-label">节奏与组次建议</div><div class="card" style="padding:11px 12px;font-size:13.5px;box-shadow:none;background:var(--panel2)">按 <b class="accent">' + ex.bpm + ' BPM</b> 的节拍做，当前训练节奏“' + tempoInfo().name + '”：每 <b>' + tempoBpr(ex.bpm, ex.beatsPerRep || 1) + '</b> 拍（约 ' + tempoRepSec(tempoBpr(ex.bpm, ex.beatsPerRep || 1), ex.bpm) + ' 秒）完成 1 次；建议 <b>' + ex.sets + ' 组 × ' + ex.target + (ex.mode === 'time' ? ' 秒' : ' 次') + '</b>，组间休息 <b>' + ex.rest + ' 秒</b>。嫌快可在「我的 → 设置 → 训练节奏」里改慢速。</div>';
     html += '<div class="section-label">动作要点</div><ol class="steps">' + String(ex.steps || '').split('；').filter(Boolean).map(function (s, i) { return '<li><i>' + (i + 1) + '</i><span>' + esc(s.replace(/。$/, '')) + '</span></li>'; }).join('') + '</ol>';
@@ -795,6 +799,7 @@
     if (ex.sourceUrl) html += '<button class="btn ghost" data-act="open-url" data-id="' + esc(ex.sourceUrl) + '">开源原始条目</button>';
     html += '</div><div style="height:8px"></div>';
     openSheetHTML(html);
+    if (vcfg) initVideoDemo(exId);
   }
 
   /* ---------- 资料编辑 / 体重记录 ---------- */
@@ -859,6 +864,115 @@
     box.innerHTML = '<div class="ex-list">' + arr.map(function (ex) { return '<button class="ex-item" data-act="ed-pick" data-id="' + esc(ex.id) + '" style="padding:8px 10px"><div class="ex-info"><div class="ex-name" style="font-size:14px">' + esc(ex.name) + '</div><div class="ex-sub">' + esc(ex.groupName) + ' · ' + esc(ex.equipmentName) + ' · ' + esc(ex.levelName) + ' · ' + ex.bpm + ' BPM</div></div><span class="ex-arrow">＋</span></button>'; }).join('') + '</div>';
   }
 
+  /* ======================= v2.5.0 AI 真人示范视频：索引 / 下载缓存 / 兜底 ======================= */
+  // 示范视频不打包进 APK（保持安装包轻量）：放仓库 static/videos/，App 打开动作详情时按需从 GitHub raw / jsDelivr 下载，
+  // 存进本机 IndexedDB（缓存 key：demo:<动作 id>），之后离线也能播。没出视频的动作继续用 AI 教练「小健」矢量示范兜底。
+  var DEMO_LS = 'fss_demo_index_v1';
+  var demoIndex = { version: 0, videos: {} };   // 动作 id → { src, poster, dur, chapters:[{t,label,tip}] }
+  var demoUrls = {};                            // 动作 id → 本机 Blob URL（已就绪，video 直接用）
+  var demoLoading = {};                         // 动作 id → 下载中的 Promise
+  var demoErr = {};                             // 动作 id → 失败原因（详情页展示 + 重试）
+  var demoFromCache = {};                       // 动作 id → true 表示来自本机缓存
+  var demoSlow = {};                            // 动作 id → true 表示 0.5 倍慢放
+  function demoCfg(id) { return (demoIndex.videos && demoIndex.videos[id]) || null; }
+  function demoCount() { return Object.keys(demoIndex.videos || {}).length; }
+  function demoMergeIndex(j) {
+    if (!j || !j.videos) return false;
+    var changed = false;
+    for (var k in j.videos) { if (Object.prototype.hasOwnProperty.call(j.videos, k) && j.videos[k]) { demoIndex.videos[k] = j.videos[k]; changed = true; } }
+    demoIndex.version = Math.max(demoIndex.version || 0, +j.version || 0);
+    return changed;
+  }
+  // 启动时：先读内置 data/demos.json + 本机缓存索引，再异步拉远端 static/videos/index.json（以后新增视频只改仓库，旧版 App 也能直接用）
+  function loadDemoIndex() {
+    return fetchJSON('data/demos.json', 6000).then(function (j) { demoMergeIndex(j); }).catch(function () {}).then(function () {
+      try { var stored = JSON.parse(localStorage.getItem(DEMO_LS) || 'null'); if (stored) demoMergeIndex(stored); } catch (e) {}
+      return refreshDemoIndex(false);
+    });
+  }
+  function refreshDemoIndex(manual) {
+    if (state.demoRefreshing) return Promise.resolve(false);
+    state.demoRefreshing = true;
+    return fetchFromSources('videos/index.json', manual ? 8000 : 6000).then(function (res) {
+      state.demoRefreshing = false;
+      var prev = JSON.stringify(demoIndex.videos);
+      var got = demoMergeIndex(res.data);
+      var now = JSON.stringify(demoIndex.videos);
+      try { if (got) localStorage.setItem(DEMO_LS, JSON.stringify({ version: demoIndex.version, videos: demoIndex.videos })); } catch (e) {}
+      if (now !== prev) {
+        if (state.sheet && state.sheet.type === 'ex') renderExSheet(state.sheet.id);
+        if (state.tab === 'mine') render();
+        return true;
+      }
+      return false;
+    }).catch(function () { state.demoRefreshing = false; return false; });
+  }
+  // 依次尝试全部更新源下载二进制（GitHub raw 优先，失败自动切 jsDelivr 镜像），带超时
+  function fetchBlobFromSources(relPath, timeoutMs) {
+    timeoutMs = timeoutMs || 60000;
+    var i = 0, errs = [];
+    function next() {
+      if (i >= UPDATE_SOURCES.length) return Promise.reject(new Error(errs.join('；') || '全部更新源不可用'));
+      var src = UPDATE_SOURCES[i++];
+      return new Promise(function (resolve, reject) {
+        var done = false, ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        var timer = setTimeout(function () { if (done) return; done = true; if (ctrl) { try { ctrl.abort(); } catch (e) {} } reject(new Error('下载超时')); }, timeoutMs);
+        var opts = { cache: 'no-store' }; if (ctrl) opts.signal = ctrl.signal;
+        fetch(src.base + relPath + '?t=' + Date.now(), opts).then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.blob();
+        }).then(function (b) {
+          if (done) return; done = true; clearTimeout(timer);
+          if (!b || b.size < 1000) { reject(new Error('文件为空')); return; }
+          resolve({ blob: b, source: src.name });
+        }).catch(function (e) {
+          if (done) return; done = true; clearTimeout(timer);
+          reject(new Error(e && e.name === 'AbortError' ? '下载超时' : (e && e.message || String(e))));
+        });
+      }).catch(function (e) { errs.push(src.name + ' ' + (e.message || e)); return next(); });
+    }
+    return next();
+  }
+  // 确保某动作的示范视频可用：本机缓存优先（离线可播），没有则下载并写入 IndexedDB
+  function demoEnsure(id) {
+    if (demoUrls[id]) return Promise.resolve(demoUrls[id]);
+    if (demoLoading[id]) return demoLoading[id];
+    var cfg = demoCfg(id); if (!cfg) return Promise.reject(new Error('该动作暂无 AI 示范视频'));
+    var key = 'demo:' + id;
+    var p = idbGet(key).catch(function () { return null; }).then(function (blob) {
+      if (blob && blob.size > 1000) { demoFromCache[id] = true; return blob; }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('当前没有网络，本机也没缓存过这条示范视频');
+      return fetchBlobFromSources(cfg.src, 60000).then(function (r) {
+        demoFromCache[id] = false;
+        return idbPut(key, r.blob).catch(function () {}).then(function () { return r.blob; });
+      });
+    }).then(function (blob) {
+      delete demoLoading[id]; delete demoErr[id];
+      demoUrls[id] = URL.createObjectURL(blob);
+      onDemoReady(id);
+      return demoUrls[id];
+    }).catch(function (e) {
+      delete demoLoading[id];
+      demoErr[id] = (e && e.message) || String(e);
+      onDemoReady(id, true);
+      throw e;
+    });
+    demoLoading[id] = p;
+    return p;
+  }
+  // 视频就绪（或失败）后刷新正在显示该动作的界面：动作详情弹层 / 训练播放器的准备与休息页
+  function onDemoReady(id, failed) {
+    if (state.sheet && state.sheet.type === 'ex' && state.sheet.id === id) { renderExSheet(id); return; }
+    // 播放器里下载失败时本来显示的就是矢量兜底，不需要重绘（避免训练中页面被反复刷新）
+    if (failed) return;
+    if (P.active && !P.finished && P.phase !== 'work') {
+      var cur = P.steps[P.idx]; if (!cur) return;
+      if (P.phase === 'rest') { var nx = P.steps[P.idx + 1]; if (nx && nx.itemIdx !== cur.itemIdx) cur = nx; }
+      if (cur.ex && cur.ex.id === id) renderPlayer();
+    }
+  }
+  function demoPosterURL(cfg) { return (cfg && cfg.poster) ? (UPDATE_SOURCES[0].base + cfg.poster) : ''; }
+
   /* ======================= AI 教练示范与要领讲解 ======================= */
   var DEMO_NAMES = {
     squat: '深蹲 / 腿臀模式', pushup: '推撑 / 胸肩模式', plank: '支撑 / 核心稳定', cardio: '跳跃 / 有氧模式',
@@ -921,14 +1035,73 @@
         '<g class="limb arm-r"><path d="M71 56 L80 76 L77 92" fill="none" stroke="#f6c7a5" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="77" cy="93" r="4.4" fill="#f6c7a5"/><circle cx="72" cy="57" r="6" fill="#e8402a"/></g>' +
       '</g></svg>';
   }
-  function aiDemoHTML(ex, compact) {
-    if (!state.settings.aiDemo) return '';
+  function aiDemoHTML(ex, compact, force) {
+    if (!state.settings.aiDemo && !force) return '';
     var pat = demoPattern(ex), cues = exCueList(ex);
     return '<div class="ai-demo' + (compact ? ' compact' : '') + '" data-pattern="' + pat + '">' +
       '<div class="ai-fig-box">' + coachSVG() + '<span class="ai-tag">AI 教练 ' + AI_COACH_NAME + '</span></div>' +
       '<div class="ai-cue"><div class="ai-cue-t"><b>' + esc(DEMO_NAMES[pat] || '动作示范') + '</b><span>AI 人物示范 · 循环演示</span></div>' +
       '<div class="ai-cue-b">' + esc(cues[0]) + (cues[1] ? '<br>' + esc(cues[1]) : '') + '</div>' +
       '<button class="btn soft sm ai-speak-btn" data-act="ai-speak" data-id="' + esc(ex.id) + '">🔊 听讲解</button></div></div>';
+  }
+  /* ---------- v2.5.0 AI 真人示范视频：详情页大图播放器（分步章节 + 慢放） ---------- */
+  function videoDemoHTML(ex) {
+    var cfg = demoCfg(ex.id); if (!cfg) return '';
+    var id = ex.id, ready = !!demoUrls[id];
+    if (demoErr[id] && !ready) {
+      return '<div class="ai-video failed" data-id="' + esc(id) + '"><div class="vd-fail"><b>AI 示范视频暂时没加载出来</b><span>' + esc(demoErr[id]) + '</span><button class="btn soft sm" data-act="vd-retry" data-id="' + esc(id) + '">重试</button></div></div>' + aiDemoHTML(ex, false, true);
+    }
+    var chs = cfg.chapters || [];
+    var poster = demoPosterURL(cfg);
+    var html = '<div class="ai-video" id="vd-wrap" data-id="' + esc(id) + '">';
+    html += '<div class="vd-stage"><video id="vd-el" class="vd-el" muted loop playsinline webkit-playsinline preload="auto"' + (ready ? ' src="' + esc(demoUrls[id]) + '"' : '') + (poster ? ' poster="' + esc(poster) + '"' : '') + '></video>';
+    html += '<span class="vd-badge">AI 真人示范 · 高清</span><span class="vd-state" id="vd-state">' + (ready ? (demoFromCache[id] ? '已缓存 · 离线可看' : '已下载并缓存 · 离线可看') : '正在加载…') + '</span>';
+    html += '<div class="vd-loading" id="vd-loading"' + (ready ? ' style="display:none"' : '') + '><i class="vd-spin"></i><b>正在加载高清示范视频</b><small>首次约 1–2 MB，从 GitHub / jsDelivr 下载后存到本机，之后离线也能看</small></div>';
+    html += '</div>';
+    if (chs.length) {
+      html += '<div class="vd-chaps" id="vd-chaps">' + chs.map(function (c, i) { return '<button class="vd-chap" data-act="vd-chap" data-id="' + esc(id) + '" data-i="' + i + '"><em>' + (i + 1) + '</em>' + esc(c.label) + '</button>'; }).join('') + '</div>';
+      html += '<div class="vd-tip" id="vd-tip"><b>' + esc(chs[0].label) + '</b><span>' + esc(chs[0].tip || '') + '</span></div>';
+    } else {
+      html += '<div class="vd-tip" id="vd-tip"><b>动作示范</b><span>' + esc(exCueList(ex)[0] || '') + '</span></div>';
+    }
+    html += '<div class="vd-tools"><button class="btn soft sm' + (demoSlow[id] ? ' on' : '') + '" id="vd-slow" data-act="vd-slow" data-id="' + esc(id) + '">' + (demoSlow[id] ? '正常 1×' : '慢放 0.5×') + '</button><button class="btn soft sm" data-act="vd-replay" data-id="' + esc(id) + '">↻ 从头播放</button><button class="btn soft sm ai-speak-btn" data-act="ai-speak" data-id="' + esc(id) + '">🔊 听讲解</button></div>';
+    html += '</div>';
+    return html;
+  }
+  // 详情页视频初始化：还没缓存就触发下载；已就绪则自动循环播放，并随播放进度高亮当前分解步骤
+  function initVideoDemo(exId) {
+    var vd = document.getElementById('vd-el'); if (!vd) return;
+    var cfg = demoCfg(exId); if (!cfg) return;
+    if (!demoUrls[exId]) { demoEnsure(exId).catch(function () {}); return; }
+    var chs = cfg.chapters || [], lastI = -1;
+    vd.playbackRate = demoSlow[exId] ? 0.5 : 1;
+    function sync() {
+      var t = vd.currentTime || 0, i = 0;
+      for (var k = 0; k < chs.length; k++) { if (t + 0.06 >= chs[k].t) i = k; }
+      if (i === lastI) return;
+      lastI = i;
+      var chips = document.querySelectorAll('#vd-chaps .vd-chap');
+      for (var c = 0; c < chips.length; c++) chips[c].classList.toggle('on', c === i);
+      var tip = document.getElementById('vd-tip');
+      if (tip && chs[i]) tip.innerHTML = '<b>' + esc(chs[i].label) + '</b><span>' + esc(chs[i].tip || '') + '</span>';
+    }
+    vd.addEventListener('timeupdate', sync);
+    vd.addEventListener('seeked', sync);
+    vd.addEventListener('loadedmetadata', sync);
+    vd.addEventListener('click', function () { if (vd.paused) { var pr0 = vd.play(); if (pr0 && pr0.catch) pr0.catch(function () {}); } });
+    sync();
+    var pr = vd.play(); if (pr && pr.catch) pr.catch(function () {});
+  }
+  // 训练播放器（准备 / 休息页）用的紧凑版：有缓存就循环播视频，没有就用「小健」矢量示范兜底（同时在后台下载）
+  function demoCompactHTML(ex) {
+    if (!state.settings.aiDemo) return '';
+    var cfg = ex && demoCfg(ex.id);
+    if (cfg && demoUrls[ex.id]) {
+      return '<div class="ai-video compact" data-id="' + esc(ex.id) + '"><video class="vd-el" muted loop playsinline webkit-playsinline preload="auto" src="' + esc(demoUrls[ex.id]) + '"></video><span class="ai-tag">AI 真人示范</span></div>';
+    }
+    // 只自动尝试一次：失败过就不再重试（避免每次重绘都重新下载），详情页会给出失败原因和「重试」按钮
+    if (cfg && !demoErr[ex.id] && !demoLoading[ex.id]) demoEnsure(ex.id).catch(function () {});
+    return aiDemoHTML(ex, true);
   }
   function maybeSpeakStep(step) {
     if (!state.settings.aiVoice || !step || !step.ex) return;
@@ -1122,7 +1295,7 @@
       bigHTML = '<span id="p-big">' + Math.ceil(P.phaseDur / 1000) + '</span>'; unitText = '秒后开始';
       primaryAct = 'skip-rest'; primaryTxt = '立即开始';
       nextText = '<b>' + esc(step.ex.name) + '</b>';
-      midHTML = aiDemoHTML(step.ex, true);
+      midHTML = demoCompactHTML(step.ex);
     } else if (P.phase === 'work') {
       chName = '训练中'; chCls = 'work';
       if (step.mode === 'reps') {
@@ -1147,7 +1320,7 @@
       primaryAct = 'skip-rest'; primaryTxt = '跳过休息，开始下一组';
       var demoEx = (next && next.itemIdx !== step.itemIdx) ? next.ex : step.ex;
       subs = '<button class="btn soft" data-act="add-time">＋15 秒</button>';
-      midHTML = aiDemoHTML(demoEx, true);
+      midHTML = demoCompactHTML(demoEx);
       nextText = '下一' + (next ? (next.itemIdx !== step.itemIdx ? '动作' : '组') + '：' + esc(next.ex.name) + ' · 第 ' + next.set + '/' + next.sets + ' 组' : '');
     }
     var pct = P.totalSets ? Math.round(P.setsDone / P.totalSets * 100) : 0;
@@ -1171,6 +1344,8 @@
     if (P.confirmEnd) html += '<div class="p-pause-mask"><div class="confirm-box"><p>结束本次训练？<br>已完成的 <b class="accent">' + P.setsDone + '</b> 组会保存到训练记录。</p><div class="row"><button class="btn ghost" data-act="cancel-end">继续训练</button><button class="btn danger" data-act="confirm-end">结束并保存</button></div></div></div>';
     html += '</div>';
     el.innerHTML = html;
+    var pv = el.querySelector('.ai-video.compact video');
+    if (pv) { var pr2 = pv.play(); if (pr2 && pr2.catch) pr2.catch(function () {}); }
     P.beatDots = -1;
     updateElapsedUI();
   }
@@ -1313,11 +1488,12 @@
     return { spm: spd * 60 / stride, src: 'gps' };
   }
   function applyCadence(spm, src, now) {
-    var target = cadenceTarget(spm, O.mode);
+    // v2.5.0：目标步频改用平滑后的步频（0.5 一次指数平滑）来算，避免 10 秒窗口边界的抖动让配乐 BPM 在 174↔186 之间来回跳
     O.cadSpm = Math.round(O.cadSpm ? (O.cadSpm * 0.5 + spm * 0.5) : spm);
     O.cadSrc = src;
     O.cadSum += O.cadSpm; O.cadN++;
     if (!O.musicStyle || !state.settings.cadenceMusic) return;
+    var target = cadenceTarget(O.cadSpm, O.mode);
     if (O.cadApplied && Math.abs(target - O.cadApplied) < 3) return;
     if (O.cadApplied && now < O.cadNextAt) return;
     O.cadNextAt = now + 5000;
@@ -1624,6 +1800,30 @@
       case 'remove-music': idbDel('bgm'); state.settings.musicName = ''; state.settings.musicSize = 0; if (state.settings.style === 'local') state.settings.style = 'plan'; saveSettings(); initLocalAudio(); toast('已移除本地音乐'); render(); break;
       case 'check-update': checkUpdate(true); break;
       case 'ai-speak': { var aiEx = exOf(id); if (aiEx) speakCoach(coachSpeakText(aiEx)); break; }
+      // v2.5.0 AI 真人示范视频
+      case 'vd-chap': {
+        var vdEl = document.getElementById('vd-el'), vcfg2 = demoCfg(id);
+        if (vdEl && vcfg2) {
+          var vch = (vcfg2.chapters || [])[+el.dataset.i];
+          if (vch) { try { vdEl.currentTime = vch.t + 0.01; } catch (e) {} vdEl.dispatchEvent(new Event('timeupdate')); var vp = vdEl.play(); if (vp && vp.catch) vp.catch(function () {}); }
+        }
+        break;
+      }
+      case 'vd-slow': {
+        var vsEl = document.getElementById('vd-el');
+        demoSlow[id] = !demoSlow[id];
+        if (vsEl) vsEl.playbackRate = demoSlow[id] ? 0.5 : 1;
+        el.textContent = demoSlow[id] ? '正常 1×' : '慢放 0.5×';
+        el.classList.toggle('on', !!demoSlow[id]);
+        toast(demoSlow[id] ? '已切到 0.5 倍慢放，看清分解动作' : '已恢复正常速度');
+        break;
+      }
+      case 'vd-replay': {
+        var vrEl = document.getElementById('vd-el');
+        if (vrEl) { try { vrEl.currentTime = 0; } catch (e) {} var vrp = vrEl.play(); if (vrp && vrp.catch) vrp.catch(function () {}); }
+        break;
+      }
+      case 'vd-retry': delete demoErr[id]; renderExSheet(id); break;
       case 'install': startInstall(); break;
       // 编辑器
       case 'new-plan': state.editing = newPlanDraft(); state.pickerQ = ''; renderEditor(); break;
@@ -1732,6 +1932,7 @@
       applyTempoVisual();
       refreshPermsState(); refreshSteps();
       render();
+      loadDemoIndex();
       setTimeout(function () { checkUpdate(false); }, 800);
     }).catch(function (e) {
       $('#page').innerHTML = '<div class="empty"><b>数据加载失败</b>' + esc(e && e.message || e) + '</div>';

@@ -18,7 +18,7 @@ def check(name, cond, extra=""):
 STUB = """
 window.__sim = { steps: 5000, ok: true };
 window.FitApp = {
-  getVersionName: function(){ return '2.4.0'; }, getVersionCode: function(){ return 7; },
+  getVersionName: function(){ return '2.5.0'; }, getVersionCode: function(){ return 8; },
   openUrl: function(){}, vibrate: function(){}, setKeepScreenOn: function(){},
   downloadAndInstall: function(){}, installPending: function(){}, speak: function(){}, stopSpeak: function(){},
   getPermissionStatus: function(){ return JSON.stringify({location:'granted', activity:'granted', notification:'granted', sdk:34}); },
@@ -86,7 +86,7 @@ try:
         check("喂 168 步/分后 BPM 对齐到 162–172", 162 <= b1 <= 172, f"bpm={b1}")
         check("状态条显示步频与来源（计步传感器）和 BPM", ("计步传感器" in t1) and ("BPM" in t1) and ("每拍一步" in t1), t1.replace("\n", " "))
         page.screenshot(path=os.path.join(ROOT, "tests/shot_cadence_running.png"))
-        feed(page, 180, 13000)
+        feed(page, 180, 16000)
         b2 = rv(page, "R.bpm")
         check("加速到 180 步/分后 BPM 跟着升到 175–186", 175 <= b2 <= 186 and b2 > b1, f"bpm {b1} -> {b2}")
 

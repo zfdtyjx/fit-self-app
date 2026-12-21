@@ -128,7 +128,7 @@ jobs:
 
       - name: Purge jsDelivr hot-update cache
         run: |
-          for p in static/version.json static/patches/patch_v2.json static/patches/patch_v3.json; do
+          for p in static/version.json static/patches/patch_v2.json static/patches/patch_v3.json static/videos/index.json; do
             curl -s --max-time 30 "https://purge.jsdelivr.net/gh/zfdtyjx/fit-self-app@main/$p" | head -c 300 || true
             echo
           done
