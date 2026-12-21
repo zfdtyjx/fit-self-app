@@ -4,8 +4,8 @@
   "data_version": 3,
   "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v2.5.0/fit-self-v2.5.0.apk",
   "apk_name": "fit-self-v2.5.0.apk",
-  "apk_sha256": "",
-  "apk_size": 0,
+  "apk_sha256": "147b3f8592f93e13f2039b70714cefd97d470c3e2586a565853a22e8d4a846d5",
+  "apk_size": 4071628,
   "patch_url": "https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/patches/patch_v3.json",
   "changelog": "AI 真人示范视频 2.5.0：\n· 动作详情页新增「AI 真人示范 · 分步讲解」：把原来的「小健」矢量小人动画换成高清竖屏 AI 真人示范视频（1080×1920，首个上线：徒手深蹲）\n· 带分解步骤：视频下方章节条 ① 准备姿势 ② 屈髋下蹲 ③ 最低点停顿 ④ 发力站起 ⑤ 完整连贯 1 次，播放到哪一步自动高亮并显示对应要领，点步骤直接跳到该段\n· 新增「慢放 0.5× / 正常 1×」切换和「从头播放」，配合「🔊 听讲解」逐条学动作\n· 训练播放器的准备页和组间休息页也会循环播放真人示范视频；视频没加载完或没缓存时自动用「小健」矢量示范兜底\n· 省流量 + 离线可用：示范视频不打包进安装包（APK 仍约 4 MB），首次打开动作详情时从 GitHub / jsDelivr 多镜像按需下载（约 1.7 MB/条）并存入本机，之后断网也能看；下载失败会显示原因并可重试\n· 示范视频走独立远端索引 static/videos/index.json：以后新增动作视频只更新仓库，不用重装 App 就能看到（轻量热更新）\n· 生成进度：第 1 条徒手深蹲已上线；标准俯卧撑等其余动作因视频生成额度不足暂缓，额度恢复后按每批 2 条继续补，补上后 App 自动出现视频"
 }
