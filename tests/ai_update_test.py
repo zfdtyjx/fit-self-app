@@ -63,9 +63,15 @@ def new_page(browser, mode):
     return ctx, page
 
 def dismiss_upd(page):
-    """v2.6.0：启动自动检查完成后可能弹出“已自动完成轻量更新”弹窗，关掉后继续测试页面交互"""
-    time.sleep(0.9)
-    page.evaluate("var m=document.getElementById('upd-modal');if(m&&!m.classList.contains('hidden')){var b=m.querySelector('[data-act=\"close-upd\"]');if(b)b.click();}")
+    """v2.6.0：启动自动检查完成后可能弹出更新弹窗（轻量更新/新版本），关掉后继续测试页面交互"""
+    for _ in range(30):
+        try:
+            if page.locator("#upd-modal:not(.hidden)").count():
+                page.evaluate("var m=document.getElementById('upd-modal');if(m&&!m.classList.contains('hidden')){var b=m.querySelector('[data-act=\"close-upd\"]');if(b)b.click();}")
+                time.sleep(0.25)
+        except Exception:
+            pass
+        time.sleep(0.1)
 
 try:
     with sync_playwright() as p:

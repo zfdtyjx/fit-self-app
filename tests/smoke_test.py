@@ -50,6 +50,10 @@ try:
         page.wait_for_selector("#sport-seg")
         check("内置计划 = 8", page.locator(".plan-row").count() == 8, page.locator(".plan-row").count())
         check("计划含 全身新手入门", page.locator('.plan-row:has-text("全身新手入门")').count() == 1)
+        try:
+            page.wait_for_function("Array.from(document.querySelectorAll('.plan-row .pr-cover.hasphoto img')).every(i=>i.complete&&i.naturalWidth>0)", timeout=6000)
+        except Exception:
+            pass
         sc = page.evaluate("Array.from(document.querySelectorAll('.plan-row .pr-cover.hasphoto img')).map(i=>i.complete?i.naturalWidth:-2)")
         check("运动页 8 张计划封面照片全部加载", len(sc) == 8 and all(w > 0 for w in sc), sc)
         check("运动页计划标签为 4 个且不截断", page.locator('.plan-row:has-text("全身新手入门") .pr-tags span').count() == 4)

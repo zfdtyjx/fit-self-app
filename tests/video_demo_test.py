@@ -36,9 +36,15 @@ window.FitApp = {
 };
 """
 def dismiss_upd(page):
-    """v2.6.0：启动自动检查完成后的轻量更新弹窗先关掉，避免遮挡后续点击"""
-    time.sleep(0.9)
-    page.evaluate("var m=document.getElementById('upd-modal');if(m&&!m.classList.contains('hidden')){var b=m.querySelector('[data-act=\"close-upd\"]');if(b)b.click();}")
+    """v2.6.0：启动自动检查完成后可能弹出更新弹窗（轻量更新/新版本），关掉后继续测试页面交互"""
+    for _ in range(30):
+        try:
+            if page.locator("#upd-modal:not(.hidden)").count():
+                page.evaluate("var m=document.getElementById('upd-modal');if(m&&!m.classList.contains('hidden')){var b=m.querySelector('[data-act=\"close-upd\"]');if(b)b.click();}")
+                time.sleep(0.25)
+        except Exception:
+            pass
+        time.sleep(0.1)
 CORS = {"Access-Control-Allow-Origin": "*"}
 
 def new_page(browser, mode):

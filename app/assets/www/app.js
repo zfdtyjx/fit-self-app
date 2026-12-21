@@ -418,7 +418,10 @@
       return applyPatchesTo(v, lw).catch(function (e) {
         state.dataError = '动作库补丁更新失败：' + (e.message || e);
       }).then(function () { return refreshDemoIndex(false); }).then(function (added) {
-        lw.videosAdded = added || [];
+        // 取走本次启动以来新发现的视频（启动时 loadDemoIndex 可能已经先拉到索引，统一在这里提示）
+        var pend = Object.keys(demoPendingNew); demoPendingNew = {};
+        (added || []).forEach(function (k) { if (pend.indexOf(k) < 0) pend.push(k); });
+        lw.videosAdded = pend;
         lw.changed = (lw.exAdded + lw.exUpdated + lw.exDeleted + lw.plansAdded + lw.videosAdded.length) > 0;
         if (lw.changed) {
           var parts = [];
@@ -440,7 +443,8 @@
         if (state.update) updateLogPush({ ts: Date.now(), type: 'app', title: '发现新版本 v' + state.update.app_version, detail: '启动 App 自动检查发现，点“立即更新”下载安装包（' + fmtSize(state.update.apk_size || 0) + '）' });
         state.checking = false; state.checkStage = '';
         refreshCheckUI(); refreshTopBadges();
-        if (!P.active && (state.tab === 'home' || state.tab === 'mine')) render();
+        // 首页刷新横幅；「我的」页用 refreshCheckUI 原地更新更新框，不整页重绘（避免打断正在操作的开关/滑块）
+        if (!P.active && state.tab === 'home') render();
         if (manual) {
           if (state.dataError) toast(state.dataError + '（已尝试全部 ' + UPDATE_SOURCES.length + ' 个源）', 3400);
           else if (lw.changed) toast('轻量更新完成：' + lw.summary + '，只下载了 ' + lw.sizeText, 3200);
@@ -455,7 +459,6 @@
       state.updateError = '更新源都连不上：' + (e && e.message || e);
       refreshCheckUI();
       if (manual) toast('检查更新失败：' + (e && e.message || e) + '（已尝试全部 ' + UPDATE_SOURCES.length + ' 个源）', 3600);
-      if (!P.active && state.tab === 'mine') render();
     });
     state.checkPromise = p;
     return p;
@@ -641,6 +644,7 @@
       html += '<div class="banner data" data-act="open-upd" data-id="data"><span>已自动轻量更新' + (state.lwInfo ? '：' + esc(state.lwInfo.summary) + '（只下载了 ' + esc(state.lwInfo.sizeText) + '）' : '：动作库 v' + esc(state.dataVersion) + '，共 ' + state.exercises.length + ' 个动作') + '</span><button class="btn ghost sm" data-act="open-upd" data-id="data">详情</button></div>';
     }
     html += ringsHTML(st);
+    html += '<button class="ah-card" data-act="open-ai-follow"><span class="ah-ic"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span><span class="ah-main"><b>AI 跟练</b><span>教练' + AI_COACH_NAME + '全程带练：AI 示范 + 要领讲解插播 + 跟拍计数 + 配乐节奏</span></span><span class="ah-go">选课 ›</span></button>';
     refreshSteps();
     if (state.steps.ok) {
       html += '<button class="card step-card" data-act="go-outdoor"><span class="sc-ic">👟</span><div class="sc-main"><div class="sc-val num">' + state.steps.today + '<small> 步</small></div><div class="sc-sub">今日步数 · 手机计步传感器（打开 App 后累计）</div></div><span class="sc-go">户外跑 ›</span></button>';
@@ -947,7 +951,7 @@
       html += '<div class="pi-row"><span class="pi-idx">' + (i + 1) + '</span><span class="pi-name">' + esc(ex.name) + '</span><span class="pi-spec">' + it.sets + ' 组 × ' + it.target + (ex.mode === 'time' ? ' 秒' : ' 次') + ' · 休 ' + (it.rest != null ? it.rest : ex.rest) + 's</span></div>';
     });
     html += '</div>';
-    html += '<div class="sheet-actions"><button class="btn primary lg" data-act="start-plan" data-id="' + esc(p.id) + '" style="flex-basis:100%">▶ 开始训练</button>';
+    html += '<div class="sheet-actions"><button class="btn primary lg" data-act="start-ai-follow" data-id="' + esc(p.id) + '" style="flex-basis:100%">🎯 AI 跟练（' + AI_COACH_NAME + '带练）</button><button class="btn soft lg" data-act="start-plan" data-id="' + esc(p.id) + '" style="flex-basis:100%">▶ 普通训练（自己按节拍）</button>';
     if (p.douyinUrl) html += '<button class="btn ghost" data-act="open-url" data-id="' + esc(p.douyinUrl) + '">抖音跟练视频</button>';
     if (own) html += '<button class="btn ghost" data-act="edit-plan" data-id="' + esc(p.id) + '">编辑计划</button><button class="btn danger" data-act="del-plan" data-id="' + esc(p.id) + '">删除</button>';
     html += '</div><div style="height:8px"></div>';
@@ -968,7 +972,7 @@
     html += '<div class="section-label">动作要点</div><ol class="steps">' + String(ex.steps || '').split('；').filter(Boolean).map(function (s, i) { return '<li><i>' + (i + 1) + '</i><span>' + esc(s.replace(/。$/, '')) + '</span></li>'; }).join('') + '</ol>';
     if (ex.tips) html += '<div class="section-label">常见错误 / 提醒</div><div class="tip-box">' + esc(ex.tips) + '</div>';
     if (ex.douyin) html += '<div class="section-label">抖音动作教学</div><div class="card" style="padding:11px 12px;box-shadow:none;background:var(--panel2)"><div style="font-size:13.5px;line-height:1.5">' + esc(ex.douyin.title) + '</div><button class="btn ghost sm" style="margin-top:8px" data-act="open-url" data-id="' + esc(ex.douyin.url) + '">在抖音打开原视频 ↗</button></div>';
-    html += '<div class="sheet-actions"><button class="btn primary" data-act="single-start" data-id="' + esc(ex.id) + '">▶ 单练这个动作</button>';
+    html += '<div class="sheet-actions"><button class="btn primary" data-act="single-ai-follow" data-id="' + esc(ex.id) + '">🎯 AI 跟练这个动作</button><button class="btn soft" data-act="single-start" data-id="' + esc(ex.id) + '">▶ 单练这个动作</button>';
     if (ex.douyin) html += '<button class="btn ghost" data-act="open-url" data-id="' + esc(ex.douyin.url) + '">抖音教学</button>';
     if (ex.sourceUrl) html += '<button class="btn ghost" data-act="open-url" data-id="' + esc(ex.sourceUrl) + '">开源原始条目</button>';
     html += '</div><div style="height:8px"></div>';
@@ -1048,6 +1052,8 @@
   var demoErr = {};                             // 动作 id → 失败原因（详情页展示 + 重试）
   var demoFromCache = {};                       // 动作 id → true 表示来自本机缓存
   var demoSlow = {};                            // 动作 id → true 表示 0.5 倍慢放
+  var demoBaseline = null;                      // 本次启动时的示范视频索引 key（用于判断远端 index 新增了哪些视频）
+  var demoPendingNew = {};                      // 本次启动新发现、还没在更新弹窗里提示过的视频 key
   function demoCfg(id) { return (demoIndex.videos && demoIndex.videos[id]) || null; }
   function demoCount() { return Object.keys(demoIndex.videos || {}).length; }
   function demoMergeIndex(j) {
@@ -1061,27 +1067,31 @@
   function loadDemoIndex() {
     return fetchJSON('data/demos.json', 6000).then(function (j) { demoMergeIndex(j); }).catch(function () {}).then(function () {
       try { var stored = JSON.parse(localStorage.getItem(DEMO_LS) || 'null'); if (stored) demoMergeIndex(stored); } catch (e) {}
+      if (!demoBaseline) { demoBaseline = {}; Object.keys(demoIndex.videos || {}).forEach(function (k) { demoBaseline[k] = 1; }); }
       return refreshDemoIndex(false);
     });
   }
   function refreshDemoIndex(manual) {
-    if (state.demoRefreshing) return Promise.resolve([]);
+    if (state.demoRefreshing) return state.demoRefreshPromise || Promise.resolve([]);
     state.demoRefreshing = true;
     var had = {};
-    Object.keys(demoIndex.videos || {}).forEach(function (k) { had[k] = 1; });
-    return fetchFromSources('videos/index.json', manual ? 8000 : 6000).then(function (res) {
+    if (demoBaseline) Object.keys(demoBaseline).forEach(function (k) { had[k] = 1; });
+    var dp = fetchFromSources('videos/index.json', manual ? 8000 : 6000).then(function (res) {
       state.demoRefreshing = false;
       var prev = JSON.stringify(demoIndex.videos);
       var got = demoMergeIndex(res.data);
       var now = JSON.stringify(demoIndex.videos);
       try { if (got) localStorage.setItem(DEMO_LS, JSON.stringify({ version: demoIndex.version, videos: demoIndex.videos })); } catch (e) {}
+      var fresh = Object.keys(demoIndex.videos).filter(function (k) { return !had[k] && !demoPendingNew[k]; });
+      fresh.forEach(function (k) { demoPendingNew[k] = 1; });
       if (now !== prev) {
         if (state.sheet && state.sheet.type === 'ex') renderExSheet(state.sheet.id);
         if (state.tab === 'mine' && !P.active && !state.checking) render();
-        return Object.keys(demoIndex.videos).filter(function (k) { return !had[k]; });
       }
-      return [];
+      return fresh;
     }).catch(function () { state.demoRefreshing = false; return []; });
+    state.demoRefreshPromise = dp;
+    return dp;
   }
   // 依次尝试全部更新源下载二进制（GitHub raw 优先，失败自动切 jsDelivr 镜像），带超时
   function fetchBlobFromSources(relPath, timeoutMs) {
@@ -1279,6 +1289,54 @@
     if (cfg && !demoErr[ex.id] && !demoLoading[ex.id]) demoEnsure(ex.id).catch(function () {});
     return aiDemoHTML(ex, true);
   }
+  /* ======================= v2.7.0 AI 跟练：教练小健全程带练 ======================= */
+  function followOn() { return !!(P.aiFollow || (state.settings && state.settings.follow)); }
+  function afCues(ex) { return exCueList(ex || {}); }
+  function aiFollowStageHTML(ex, phase, opt) {
+    opt = opt || {};
+    var cues = afCues(ex), ci = Math.max(0, Math.min(cues.length - 1, +opt.cueIdx || 0));
+    var pat = demoPattern(ex || {}), media = '', cfg = ex && demoCfg(ex.id);
+    if (state.settings.aiDemo && cfg && demoUrls[ex.id]) {
+      media = '<div class="ai-video compact af-video" data-id="' + esc(ex.id) + '"><video class="vd-el" muted loop playsinline webkit-playsinline preload="auto" src="' + esc(demoUrls[ex.id]) + '"></video><span class="ai-tag">AI 真人示范</span></div>';
+    } else {
+      if (state.settings.aiDemo && cfg && !demoErr[ex.id] && !demoLoading[ex.id]) demoEnsure(ex.id).catch(function () {});
+      media = '<div class="ai-demo compact af-vec" data-pattern="' + pat + '"><div class="ai-fig-box">' + coachSVG() + '<span class="ai-tag">AI 教练 ' + AI_COACH_NAME + '</span></div></div>';
+    }
+    var coachLine = phase === 'work' ? '正在带练' : (phase === 'rest' ? '陪你休息' : '热身准备');
+    var head = '<div class="af-head"><span class="af-badge">AI 跟练</span><span class="af-coach">教练 ' + AI_COACH_NAME + ' · ' + coachLine + '</span>' + (opt.meta ? '<span class="af-meta">' + esc(opt.meta) + '</span>' : '') + '</div>';
+    var dots = '';
+    if (cues.length > 1) dots = '<div class="af-cue-dots" id="af-cue-dots">' + cues.slice(0, 6).map(function (c, i) { return '<i' + (i === ci ? ' class="on"' : '') + '></i>'; }).join('') + '</div>';
+    var bubble = '<div class="af-bubble" id="af-bubble"><div class="af-b-label" id="af-b-label">' + esc(opt.label || '动作要领') + (cues.length > 1 ? ' ' + (ci + 1) + '/' + cues.length : '') + '</div><div class="af-b-text" id="af-b-text">' + esc(cues[ci] || '') + '</div>' + dots + '</div>';
+    return '<div class="af-stage' + (opt.cls ? ' ' + opt.cls : '') + '" data-phase="' + phase + '" data-ex="' + esc(ex && ex.id || '') + '">' + head + '<div class="af-body"><div class="af-media">' + media + '</div>' + bubble + '</div></div>';
+  }
+  function afWorkCueIdx(step) {
+    var cues = afCues(step.ex), n = cues.length; if (n <= 1) return 0;
+    if (step.mode === 'reps') return Math.floor(P.repsDone / 2) % n;
+    return Math.floor(Math.max(0, performance.now() - P.phaseStart) / 8000) % n;
+  }
+  // 训练中：随动作次数/时间轮换动作要领字幕，并语音插播新出现的要领
+  function afUpdateCue(step) {
+    if (!step || !step.ex || P.phase !== 'work') return;
+    var cues = afCues(step.ex); if (cues.length <= 1) return;
+    var ci = afWorkCueIdx(step), key = step.ex.id + ':' + step.set + ':' + ci;
+    if (key === P.cueKey) return;
+    P.cueKey = key;
+    var txt = document.getElementById('af-b-text'), lab = document.getElementById('af-b-label'), dots = document.querySelectorAll('#af-cue-dots i');
+    if (txt) txt.textContent = cues[ci];
+    if (lab) lab.textContent = '动作要领 ' + (ci + 1) + '/' + cues.length;
+    for (var i = 0; i < dots.length; i++) dots[i].className = (i === ci ? 'on' : '');
+    if (ci > 0 && state.settings.aiVoice && !P.paused) speakCoach('注意要领：' + cues[ci]);
+  }
+  function aiFollowSheetHTML() {
+    var html = '<div class="sheet-title">AI 跟练 · 教练' + AI_COACH_NAME + '带练</div><div class="sheet-sub">全程跟着练：AI 人物示范动作，动作要领字幕轮播 + 语音插播，按节拍自动计数，配乐节奏同步；有真人示范视频的动作会自动播放视频，没有的用 AI 卡通教练示范。</div>';
+    html += '<div class="af-list">';
+    state.plans.forEach(function (p) {
+      html += '<div class="af-row"><div class="af-row-main"><div class="af-row-name">' + esc(p.name) + '</div><div class="af-row-sub">' + ((p.items || []).length) + ' 个动作 · ' + planMinutes(p) + ' 分钟 · ' + (STYLE_NAMES[p.style] || '力量训练') + ' ' + (p.bpm || 120) + ' BPM</div></div><button class="btn primary sm" data-act="start-ai-follow" data-id="' + esc(p.id) + '">▶ 跟练</button></div>';
+    });
+    html += '</div><div class="dim" style="font-size:12px;margin:8px 2px 4px">想单练一个动作：到「运动 → 动作库」点开动作，选「AI 跟练这个动作」。</div><div style="height:8px"></div>';
+    return html;
+  }
+  function renderAiFollowSheet() { state.sheet = { type: 'aifollow' }; openSheetHTML(aiFollowSheetHTML()); }
   function maybeSpeakStep(step) {
     if (!state.settings.aiVoice || !step || !step.ex) return;
     if (P.spokenEx[step.ex.id]) return;
@@ -1291,7 +1349,8 @@
     active: false, plan: null, steps: [], idx: 0, phase: '', phaseStart: 0, phaseDur: 0,
     paused: false, pauseAt: 0, pausedTotal: 0, setsDone: 0, totalSets: 0, repsDone: 0, beatInSet: 0, repTotalDone: 0,
     repTotalTarget: 0, startedAt: 0, startedPerf: 0, elapsedMs: 0, style: 'strength', mode: 'both', bpmNow: 120,
-    results: [], lastTickSec: null, rafId: 0, finished: false, confirmEnd: false, logSaved: false, early: false, beatDots: -1, kcal: 0, spokenEx: {}
+    results: [], lastTickSec: null, rafId: 0, finished: false, confirmEnd: false, logSaved: false, early: false, beatDots: -1, kcal: 0, spokenEx: {},
+    aiFollow: false, cueKey: ''
   };
   function planBpm() { return Math.max(50, Math.min(180, +(P.plan && P.plan.bpm) || 120)); }
   function buildSteps(plan) {
@@ -1307,7 +1366,7 @@
     });
     return steps;
   }
-  function startSession(plan, singleEx) {
+  function startSession(plan, singleEx, aiFollow) {
     var p;
     if (singleEx) {
       p = { id: 'single_' + singleEx.id, name: singleEx.name, desc: '单练', style: (singleEx.group === 'stretch' ? 'stretch' : (singleEx.group === 'cardio' ? 'hiit' : 'strength')), bpm: singleEx.bpm || 110, items: [{ ex: singleEx.id, sets: singleEx.sets, target: singleEx.target, rest: singleEx.rest }] };
@@ -1318,6 +1377,7 @@
     closeSheet();
     P.active = true; P.plan = p; P.steps = steps; P.idx = 0; P.setsDone = 0; P.repsDone = 0; P.repTotalDone = 0; P.repTotalTarget = steps.reduce(function (a, s) { return a + (s.mode === 'reps' ? s.target : 0); }, 0);
     P.results = []; P.paused = false; P.pausedTotal = 0; P.finished = false; P.confirmEnd = false; P.logSaved = false; P.early = false; P.kcal = 0; P.spokenEx = {};
+    P.aiFollow = !!aiFollow; P.cueKey = '';
     P.totalSets = steps.length; P.startedAt = Date.now(); P.startedPerf = performance.now(); P.elapsedMs = 0;
     var st = state.settings.style;
     P.style = (st === 'local' && state.settings.musicName) ? 'local' : ((st === 'plan' || st === 'local') ? (p.style || 'strength') : st);
@@ -1337,7 +1397,7 @@
   function onBeat() {
     if (!P.active || P.paused || P.finished || P.confirmEnd || P.phase !== 'work') return;
     var step = P.steps[P.idx]; if (!step) return;
-    if (step.mode === 'reps' && state.settings.follow) {
+    if (step.mode === 'reps' && followOn()) {
       P.beatInSet++;
       if (P.beatInSet % step.bpr === 0) {
         P.repsDone++; P.repTotalDone++;
@@ -1368,12 +1428,13 @@
     if (!P.steps[P.idx]) return;
     var step = P.steps[P.idx];
     P.phase = 'work'; P.phaseStart = performance.now(); P.phaseDur = step.mode === 'time' ? step.target * 1000 : 0;
-    P.repsDone = 0; P.beatInSet = 0; P.lastTickSec = null; P.bpmNow = step.bpm;
+    P.repsDone = 0; P.beatInSet = 0; P.lastTickSec = null; P.bpmNow = step.bpm; P.cueKey = '';
     Rhythm.configure({ bpm: P.bpmNow });
     if (!Rhythm.playing) Rhythm.start();
     if (state.settings.cues) Rhythm.cue('go');
     vibrate(40);
     maybeSpeakStep(step);
+    if (P.aiFollow && state.settings.aiVoice && step.set > 1) speakCoach('第 ' + step.set + ' 组，' + step.ex.name + '，' + afCues(step.ex)[0]);
     renderPlayer();
   }
   function skipRestOrPrepare() {
@@ -1390,7 +1451,7 @@
     if (P.phase !== 'work') return;
     var step = P.steps[P.idx]; if (step.mode !== 'reps') return;
     P.repsDone++; P.repTotalDone++; setBigText(P.repsDone); vibrate(20);
-    if (state.settings.follow && P.repsDone >= step.target) completeSet(true);
+    if (followOn() && P.repsDone >= step.target) completeSet(true);
   }
   function skipExercise() {
     if (!P.active || P.finished) return;
@@ -1426,7 +1487,7 @@
       var log = {
         id: 'log_' + Date.now(), planId: P.plan.id, planName: P.plan.name, start: new Date(P.startedAt).toISOString(), end: new Date().toISOString(),
         durationSec: Math.round(P.elapsedMs / 1000), setsDone: P.setsDone, totalSets: P.totalSets, reps: P.repTotalDone, results: P.results.slice(),
-        style: planStyle, kcal: kcal
+        style: planStyle, kcal: kcal, aiFollow: !!P.aiFollow
       };
       state.logs.unshift(log); if (state.logs.length > 300) state.logs.length = 300; saveLogs();
       try { localStorage.setItem(LS.last, P.plan.id); } catch (e) {}
@@ -1455,7 +1516,7 @@
     renderPlayer();
   }
   function rhythmLineHTML(pausedCls) {
-    return '<div class="p-rhythm' + (pausedCls ? ' paused' : '') + '"><span class="eq"><i></i><i></i><i></i></span><b class="num">' + P.bpmNow + ' BPM</b><span>· ' + (STYLE_NAMES[P.style] || '力量训练') + ' · ' + (MODE_NAMES[P.mode] || '音乐+节拍') + (state.settings.follow ? ' · 跟拍计数' : '') + '</span></div>';
+    return '<div class="p-rhythm' + (pausedCls ? ' paused' : '') + '"><span class="eq"><i></i><i></i><i></i></span><b class="num">' + P.bpmNow + ' BPM</b><span>· ' + (STYLE_NAMES[P.style] || '力量训练') + ' · ' + (MODE_NAMES[P.mode] || '音乐+节拍') + (followOn() ? (P.aiFollow ? ' · AI 跟拍计数' : ' · 跟拍计数') : '') + '</span></div>';
   }
   function renderPlayer() {
     var el = $('#player');
@@ -1466,29 +1527,31 @@
     var chName, chCls, exName = step.ex.name, img = exImgTag(step.ex, 0, '', true);
     var setLine, bigHTML, unitText, primaryAct, primaryTxt, subs = '', nextText = '', midHTML = '';
     if (P.phase === 'prepare') {
-      chName = '准备开始'; chCls = 'prepare';
-      setLine = '第 <b>' + step.set + ' / ' + step.sets + '</b> 组 · 目标 ' + specText(step) + ' · 组间休息 ' + step.rest + ' 秒' + (step.mode === 'reps' && state.settings.follow ? ' · ' + tempoInfo().name + '节奏 ' + tempoRepSec(step.bpr, step.bpm) + ' 秒/次' : '');
+      chName = (P.aiFollow ? 'AI 跟练 · ' : '') + '准备开始'; chCls = 'prepare';
+      setLine = '第 <b>' + step.set + ' / ' + step.sets + '</b> 组 · 目标 ' + specText(step) + ' · 组间休息 ' + step.rest + ' 秒' + (step.mode === 'reps' && followOn() ? ' · ' + tempoInfo().name + '节奏 ' + tempoRepSec(step.bpr, step.bpm) + ' 秒/次' : '');
       bigHTML = '<span id="p-big">' + Math.ceil(P.phaseDur / 1000) + '</span>'; unitText = '秒后开始';
       primaryAct = 'skip-rest'; primaryTxt = '立即开始';
       nextText = '<b>' + esc(step.ex.name) + '</b>';
-      midHTML = demoCompactHTML(step.ex);
+      midHTML = P.aiFollow ? aiFollowStageHTML(step.ex, 'prepare', { label: '准备 · 先看要领', cueIdx: 0, meta: '第 ' + step.set + '/' + step.sets + ' 组' }) : demoCompactHTML(step.ex);
     } else if (P.phase === 'work') {
-      chName = '训练中'; chCls = 'work';
+      chName = (P.aiFollow ? 'AI 跟练 · ' : '') + '训练中'; chCls = 'work';
       if (step.mode === 'reps') {
-        setLine = '第 <b>' + step.set + ' / ' + step.sets + '</b> 组 · 目标 <b>' + step.target + '</b> 次' + (state.settings.follow ? ' · 每 ' + step.bpr + ' 拍 1 次（约 ' + tempoRepSec(step.bpr, step.bpm) + ' 秒 1 次）' : ' · 手动计数');
+        setLine = '第 <b>' + step.set + ' / ' + step.sets + '</b> 组 · 目标 <b>' + step.target + '</b> 次' + (followOn() ? ' · 每 ' + step.bpr + ' 拍 1 次（约 ' + tempoRepSec(step.bpr, step.bpm) + ' 秒 1 次）' : ' · 手动计数');
         bigHTML = '<span id="p-big">' + P.repsDone + '</span><small>/' + step.target + '</small>'; unitText = '次';
         primaryAct = 'done-set'; primaryTxt = '完成本组';
         subs = '<button class="btn soft" data-act="add-rep">＋1 次（手动计数）</button>';
-        if (state.settings.aiDemo) midHTML = '<div class="ai-live"><span class="ai-live-tag">AI 教练</span><span>' + esc(exCueList(step.ex)[0]) + '</span><button class="ai-live-btn" data-act="ai-speak" data-id="' + esc(step.ex.id) + '">🔊</button></div>';
+        if (P.aiFollow) midHTML = aiFollowStageHTML(step.ex, 'work', { label: '动作要领', cueIdx: afWorkCueIdx(step), meta: '第 ' + step.set + '/' + step.sets + ' 组 · 跟拍计数' });
+        else if (state.settings.aiDemo) midHTML = '<div class="ai-live"><span class="ai-live-tag">AI 教练</span><span>' + esc(exCueList(step.ex)[0]) + '</span><button class="ai-live-btn" data-act="ai-speak" data-id="' + esc(step.ex.id) + '">🔊</button></div>';
       } else {
         setLine = '第 <b>' + step.set + ' / ' + step.sets + '</b> 组 · 保持 ' + step.target + ' 秒';
         bigHTML = '<span id="p-big">' + Math.ceil(Math.max(0, P.phaseDur - (performance.now() - P.phaseStart)) / 1000) + '</span>'; unitText = '秒';
         primaryAct = 'done-set'; primaryTxt = '提前完成本组';
         subs = '<button class="btn soft" data-act="add-time">＋15 秒</button><button class="btn soft" data-act="done-set">完成本组</button>';
-        if (state.settings.aiDemo) midHTML = '<div class="ai-live"><span class="ai-live-tag">AI 教练</span><span>' + esc(exCueList(step.ex)[0]) + '</span><button class="ai-live-btn" data-act="ai-speak" data-id="' + esc(step.ex.id) + '">🔊</button></div>';
+        if (P.aiFollow) midHTML = aiFollowStageHTML(step.ex, 'work', { label: '动作要领', cueIdx: afWorkCueIdx(step), meta: '第 ' + step.set + '/' + step.sets + ' 组 · 保持 ' + step.target + ' 秒' });
+        else if (state.settings.aiDemo) midHTML = '<div class="ai-live"><span class="ai-live-tag">AI 教练</span><span>' + esc(exCueList(step.ex)[0]) + '</span><button class="ai-live-btn" data-act="ai-speak" data-id="' + esc(step.ex.id) + '">🔊</button></div>';
       }
     } else { // rest
-      chName = '组间休息'; chCls = 'rest';
+      chName = (P.aiFollow ? 'AI 跟练 · ' : '') + '组间休息'; chCls = 'rest';
       exName = step.ex.name;
       img = exImgTag(step.ex, 0, '', true);
       setLine = '接下来：第 <b>' + step.set + ' / ' + step.sets + '</b> 组 · ' + specText(step);
@@ -1496,7 +1559,7 @@
       primaryAct = 'skip-rest'; primaryTxt = '跳过休息，开始下一组';
       var demoEx = (next && next.itemIdx !== step.itemIdx) ? next.ex : step.ex;
       subs = '<button class="btn soft" data-act="add-time">＋15 秒</button>';
-      midHTML = demoCompactHTML(demoEx);
+      midHTML = P.aiFollow ? aiFollowStageHTML(demoEx, 'rest', { label: (next && next.itemIdx !== step.itemIdx) ? '下一个动作 · 先看要领' : '下一组 · 记住要领', cueIdx: 0, meta: '休息 ' + Math.max(0, Math.round(step.rest)) + ' 秒' }) : demoCompactHTML(demoEx);
       nextText = '下一' + (next ? (next.itemIdx !== step.itemIdx ? '动作' : '组') + '：' + esc(next.ex.name) + ' · 第 ' + next.set + '/' + next.sets + ' 组' : '');
     }
     var pct = P.totalSets ? Math.round(P.setsDone / P.totalSets * 100) : 0;
@@ -1528,7 +1591,7 @@
   function summaryHTML() {
     var m = Math.round(P.elapsedMs / 60000);
     return '<div class="p-wrap"><div class="p-top"><button class="p-close" data-act="close-player">✕</button><div class="p-title">训练总结</div><div class="p-elapsed"></div></div>' +
-      '<div class="p-summary"><div class="sum-check">' + ICON_CHECK + '</div><h2>' + (P.early ? '已结束并保存' : '训练完成') + '</h2><div class="sum-plan">' + esc(P.plan.name) + '</div>' +
+      '<div class="p-summary"><div class="sum-check">' + ICON_CHECK + '</div><h2>' + (P.early ? (P.aiFollow ? 'AI 跟练已结束并保存' : '已结束并保存') : (P.aiFollow ? 'AI 跟练完成' : '训练完成')) + '</h2><div class="sum-plan">' + esc(P.plan.name) + '</div>' +
       '<div class="sum-grid"><div class="stat-box"><b class="num">' + (P.elapsedMs >= 60000 ? m + '<small style="font-size:12px;color:var(--muted)">分</small>' : Math.round(P.elapsedMs / 1000) + '<small style="font-size:12px;color:var(--muted)">秒</small>') + '</b><span>用时</span></div>' +
       '<div class="stat-box"><b class="num">' + P.kcal + '<small style="font-size:12px;color:var(--muted)">千卡</small></b><span>消耗（估算）</span></div>' +
       '<div class="stat-box"><b class="num">' + P.setsDone + '<small style="font-size:12px;color:var(--muted)">/' + P.totalSets + '</small></b><span>完成组数</span></div>' +
@@ -1577,6 +1640,7 @@
     } else if (P.phase === 'work') {
       var step = P.steps[P.idx];
       if (step && step.mode === 'reps') setBigText(P.repsDone);
+      if (P.aiFollow && step) afUpdateCue(step);
     }
   }
   /* 试听 */
@@ -1928,6 +1992,9 @@
       case 'goto-settings': switchTab('mine'); break;
       case 'open-plan': if (e.target.closest('[data-act="start-plan"]')) break; renderPlanSheet(id); break;
       case 'start-plan': e.stopPropagation(); startSession(planOf(id)); break;
+      case 'start-ai-follow': e.stopPropagation(); startSession(planOf(id), null, true); break;
+      case 'open-ai-follow': renderAiFollowSheet(); break;
+      case 'single-ai-follow': startSession(null, exOf(id), true); break;
       case 'single-start': startSession(null, exOf(id)); break;
       case 'open-ex': state.exFrame = 0; renderExSheet(id); break;
       case 'frame': state.exFrame = (state.exFrame + 1) % (exImgCount(exOf(id)) || 1); renderExSheet(id); break;
