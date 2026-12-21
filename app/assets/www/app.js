@@ -1,4 +1,4 @@
-/* 自健 FitSelf v2.6 · 主程序（纯原生 JS，无框架依赖，离线可用）
+/* 自健 FitSelf v2.7 · 主程序（纯原生 JS，无框架依赖，离线可用）
  * 界面仿华为运动健康：首页三环 / 运动（计划+动作库+户外跑）/ 数据（周统计+热力图+体重）/ 我的（勋章+设置+更新）
  */
 (function () {
@@ -10,7 +10,7 @@
     set: 'fss_settings_v1', last: 'fss_last_plan_v1', body: 'fss_body_v1', upd: 'fss_update_log_v1'
   };
   var BUNDLED_DATA_VERSION = 1;
-  var APP_VERSION_FALLBACK = '2.6.0';
+  var APP_VERSION_FALLBACK = '2.7.0';
   // 更新源：GitHub raw 优先；连不上时自动回退到 jsDelivr 镜像（安哥拉等网络访问 raw 不稳时用）
   var UPDATE_SOURCES = [
     { name: 'GitHub raw', base: 'https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/' },
@@ -60,7 +60,9 @@
   var Bridge = window.FitApp || {};
   (function () {
     var fb = {
-      getVersionName: function () { return APP_VERSION_FALLBACK; }, getVersionCode: function () { return 9; },
+      getVersionName: function () { return APP_VERSION_FALLBACK; }, getVersionCode: function () { return 10; },
+      getLiteInfo: function () { return '{"supported":false,"nativeVersion":"' + APP_VERSION_FALLBACK + '","nativeCode":10,"nativeBaseline":0,"active":false}'; },
+      downloadAppLite: function () { toast('请在手机 App 内使用轻量更新'); }, reloadApp: function () { location.reload(); },
       openUrl: function (u) { window.open(u, '_blank'); }, vibrate: function () {},
       setKeepScreenOn: function () {}, downloadAndInstall: function () { toast('请在手机 App 内使用一键更新'); },
       installPending: function () {}, speak: function () {}, stopSpeak: function () {},
@@ -72,7 +74,9 @@
 
   var state = {
     exercises: [], plans: [], logs: [], body: [], settings: {}, dataVersion: BUNDLED_DATA_VERSION,
-    appVersion: APP_VERSION_FALLBACK, tab: 'home', sportSeg: 'plans', remote: null, update: null, checking: false, lastCheck: 0,
+    appVersion: APP_VERSION_FALLBACK, nativeVersion: APP_VERSION_FALLBACK, nativeCode: 10, nativeBaseline: 0,
+    liteActive: false, liteBase: APP_VERSION_FALLBACK, liteSize: 0,
+    tab: 'home', sportSeg: 'plans', remote: null, update: null, updateLite: null, forceFull: false, checking: false, lastCheck: 0,
     install: null, dataNote: false, exFrame: 0, editing: null, sheet: null, pickerQ: '', logOpen: null,
     updateError: '', updateSource: '', lastCheckOk: false, dataError: '', lastPatchCount: 0, demoRefreshing: false,
     updateModal: null, promptedKey: '', lwInfo: null, checkStage: '', checkPromise: null, lastCheckBytes: 0, lastCheckMs: 0,
@@ -328,6 +332,54 @@
   }
 
   /* ======================= 热更新（应用更新提醒 + 轻量更新） ======================= */
+  /* v2.7.0：App 整包轻量更新——手机端不管落后多少个版本，都只看线上最新版清单，
+   * 拉最新版对应的累计轻量包（相对原生壳基线只含变更文件），一步到最新，绝不逐级升级；
+   * 轻量清单不满足（改了安卓原生壳 / 清单版本对不上 / 校验值缺失）才回退下载最新完整 APK。 */
+  function readLiteInfo() {
+    var li = null;
+    try {
+      if (window.FitApp && typeof Bridge.getLiteInfo === 'function') li = JSON.parse(Bridge.getLiteInfo() || 'null');
+    } catch (e) { li = null; }
+    return li && typeof li === 'object' ? li : null;
+  }
+  function initAppVersion() {
+    var li = readLiteInfo();
+    state.liteInfo = li;
+    var nv = (li && li.nativeVersion) || (window.FitApp && Bridge.getVersionName && Bridge.getVersionName()) || APP_VERSION_FALLBACK;
+    var nc = (li && +li.nativeCode) || (window.FitApp && Bridge.getVersionCode ? +Bridge.getVersionCode() : 0) || 10;
+    state.nativeVersion = String(nv);
+    state.nativeCode = nc;
+    state.nativeBaseline = li ? (+li.nativeBaseline || 0) : 0;
+    state.liteActive = !!(li && li.active && li.version);
+    if (state.liteActive) {
+      state.appVersion = String(li.version);
+      state.liteBase = String(li.baseContent || state.nativeVersion);
+      state.liteSize = +li.liteSize || 0;
+    } else {
+      state.appVersion = state.nativeVersion;
+      state.liteBase = state.nativeVersion;
+      state.liteSize = 0;
+    }
+  }
+  function litePlan(v) {
+    var l = v && v.lite;
+    if (!l || l.enabled === false) return null;
+    var li = state.liteInfo;
+    if (!li || !li.supported) return null;
+    if (!(window.FitApp && Bridge.downloadAppLite)) return null;
+    if (!l.url || !l.sha256 || !(l.size > 0)) return null;
+    // 1) 轻量清单版本必须等于线上最新安装包版本（不能用旧版轻量包凑数）
+    if (String(l.version || '') !== String(v.app_version || '')) return null;
+    // 2) 当前安卓原生壳基线必须与轻量包基线一致（改过原生壳就回退完整包）
+    var nb = +state.nativeBaseline || 0;
+    if (!nb || nb !== (+l.native_code || 0) || nb < (+l.min_native_code || 0)) return null;
+    // 3) 当前内容版本必须 ≥ 轻量包的累计基线（同一原生壳下任意旧版本可一步直达最新）
+    if (cmpVer(state.liteBase || state.nativeVersion, l.base_content || '0') < 0) return null;
+    return l;
+  }
+  function appVerLabel() {
+    return 'v' + state.appVersion + (state.liteActive ? '（轻量更新，安装包 ' + state.nativeVersion + '）' : '');
+  }
   function patchRelPath(ver) { return 'patches/patch_v' + ver + '.json'; }
   function relPatchPath(v, ver) {
     if (+ver === (+v.data_version || 0) && v.patch_url) {
@@ -440,7 +492,12 @@
           updateLogPush({ ts: Date.now(), type: 'data', title: '轻量更新（不用重装 App）', detail: lw.summary + '，只下载了 ' + lw.sizeText + '（来源 ' + res.source + '）' });
         }
         state.update = (v.app_version && cmpVer(v.app_version, state.appVersion) > 0) ? v : null;
-        if (state.update) updateLogPush({ ts: Date.now(), type: 'app', title: '发现新版本 v' + state.update.app_version, detail: '启动 App 自动检查发现，点“立即更新”下载安装包（' + fmtSize(state.update.apk_size || 0) + '）' });
+        state.updateLite = state.update ? litePlan(state.update) : null;
+        state.forceFull = false;
+        if (state.update) {
+          if (state.updateLite) updateLogPush({ ts: Date.now(), type: 'app', title: '发现新版本 v' + state.update.app_version, detail: '支持 App 轻量更新，只下载约 ' + fmtSize(state.updateLite.size || 0) + ' 的变更资源（不用重装完整安装包）' });
+          else updateLogPush({ ts: Date.now(), type: 'app', title: '发现新版本 v' + state.update.app_version, detail: '需要下载完整安装包（' + fmtSize(state.update.apk_size || 0) + '），下载后自动校验并调起安装' });
+        }
         state.checking = false; state.checkStage = '';
         refreshCheckUI(); refreshTopBadges();
         // 首页刷新横幅；「我的」页用 refreshCheckUI 原地更新更新框，不整页重绘（避免打断正在操作的开关/滑块）
@@ -448,8 +505,8 @@
         if (manual) {
           if (state.dataError) toast(state.dataError + '（已尝试全部 ' + UPDATE_SOURCES.length + ' 个源）', 3400);
           else if (lw.changed) toast('轻量更新完成：' + lw.summary + '，只下载了 ' + lw.sizeText, 3200);
-          else if (state.update) toast('发现新版本 App v' + state.update.app_version + '，正在展示更新内容', 2800);
-          else toast('已是最新版本：App v' + state.appVersion + ' · 动作库 v' + state.dataVersion + '（' + state.exercises.length + ' 个动作 · ' + demoCount() + ' 个示范视频）', 3000);
+          else if (state.update) toast('发现新版本 App v' + state.update.app_version + (state.updateLite ? '，可轻量更新（约 ' + fmtSize(state.updateLite.size || 0) + '）' : '，需下载完整安装包'), 2800);
+          else toast('已是最新版本：App ' + appVerLabel() + ' · 动作库 v' + state.dataVersion + '（' + state.exercises.length + ' 个动作 · ' + demoCount() + ' 个示范视频）', 3000);
         }
         maybePromptUpdate(manual);
       });
@@ -486,14 +543,24 @@
     }).join('');
   }
   function appUpdateModalHTML() {
-    var v = state.update || {}, ins = state.install;
+    var v = state.update || {}, ins = state.install, lite = state.updateLite;
     var ver = esc(v.app_version || '');
     var html = '<button class="upd-x" data-act="close-upd" aria-label="关闭">✕</button>';
     html += '<div class="upd-ic"><svg viewBox="0 0 24 24"><path d="M12 4v10M8 10l4 4 4-4M5 19h14"/></svg></div>';
     html += '<div class="upd-title">发现新版本 v' + ver + '</div>';
-    html += '<div class="upd-sub">当前 v' + esc(state.appVersion) + (v.apk_size ? ' · 安装包 ' + (v.apk_size / 1048576).toFixed(1) + ' MB' : '') + ' · 来自 GitHub Release</div>';
+    if (lite) {
+      html += '<div class="upd-sub">当前 v' + esc(state.appVersion) + ' · 轻量更新约 ' + fmtSize(lite.size || 0) + '（不用下载 ' + (v.apk_size ? (v.apk_size / 1048576).toFixed(1) + ' MB 安装包' : '完整安装包') + '）</div>';
+    } else {
+      html += '<div class="upd-sub">当前 v' + esc(state.appVersion) + (v.apk_size ? ' · 安装包 ' + (v.apk_size / 1048576).toFixed(1) + ' MB' : '') + ' · 来自 GitHub Release</div>';
+    }
     if (ins && ins.status === 'downloading') {
+      if (ins.mode === 'lite') {
+        return html + '<div class="upd-prog"><div class="upd-prog-t">正在下载轻量包 v' + ver + '… <b class="num">' + ins.pct + '%</b></div><div class="progress"><i style="width:' + ins.pct + '%"></i></div><div class="upd-note">' + (ins.stage === 'unzip' ? '已校验 SHA-256，正在解压并检查文件清单…' : '只下变更文件；校验 SHA-256 → 解压 → 自动应用并重启，不用重装 App') + '</div></div>';
+      }
       return html + '<div class="upd-prog"><div class="upd-prog-t">正在下载 v' + ver + '… <b class="num">' + ins.pct + '%</b></div><div class="progress"><i style="width:' + ins.pct + '%"></i></div><div class="upd-note">下载完成后自动校验 SHA-256 并调起系统安装器</div></div>';
+    }
+    if (ins && ins.status === 'applying') {
+      return html + '<div class="upd-prog"><div class="upd-prog-t">轻量更新已应用，正在重启 App…</div><div class="upd-note">新版本 v' + ver + ' 的网页资源已切换完成，重启后生效；训练记录和设置不受影响。</div></div>';
     }
     if (ins && ins.status === 'permission') {
       return html + '<div class="upd-prog"><div class="upd-prog-t">需要允许“安装未知应用”</div><div class="upd-note">安装包已下载并校验完成。请在系统设置里为本应用打开“允许安装未知应用”，返回后点下面按钮继续。</div></div><div class="upd-btns"><button class="btn primary lg" data-act="install">继续安装</button></div>';
@@ -502,11 +569,18 @@
       return html + '<div class="upd-prog"><div class="upd-prog-t">正在调起系统安装器…</div><div class="upd-note">如果没有弹出安装界面，请回到桌面通知栏点击下载完成的 APK。</div></div><div class="upd-btns"><button class="btn ghost lg" data-act="close-upd">关闭</button></div>';
     }
     if (ins && ins.status === 'error') {
-      return html + '<div class="upd-prog"><div class="upd-prog-t" style="color:var(--danger)">更新失败</div><div class="upd-note">' + esc(ins.msg || '未知错误') + '</div></div><div class="upd-btns"><button class="btn primary lg" data-act="install">重试</button><button class="btn ghost lg" data-act="close-upd">稍后再说</button></div>';
+      var fullBtn = (ins.mode === 'lite' && lite && v.apk_url) ? '<button class="btn soft lg" data-act="install-full">下载完整包</button>' : '';
+      return html + '<div class="upd-prog"><div class="upd-prog-t" style="color:var(--danger)">更新失败</div><div class="upd-note">' + esc(ins.msg || '未知错误') + '</div></div><div class="upd-btns"><button class="btn primary lg" data-act="install">重试</button>' + fullBtn + '<button class="btn ghost lg" data-act="close-upd">稍后再说</button></div>';
     }
     html += '<div class="upd-log-h">更新内容</div><div class="ul-log">' + changelogHTML(v.changelog) + '</div>';
-    html += '<div class="upd-btns"><button class="btn primary lg" data-act="install">立即更新（下载并安装）</button><button class="btn ghost lg" data-act="close-upd">稍后再说</button></div>';
-    html += '<div class="upd-note">下载后自动校验 SHA-256；安装包来自 GitHub Release，训练记录和设置不受影响</div>';
+    if (lite) {
+      html += '<div class="upd-btns"><button class="btn primary lg" data-act="install">立即轻量更新（约 ' + fmtSize(lite.size || 0) + '）</button><button class="btn ghost lg" data-act="close-upd">稍后再说</button></div>';
+      html += '<div class="upd-note">只下载相对原生壳基线变更的文件，校验 SHA-256 和文件清单后自动应用并重启；训练记录和设置不受影响</div>';
+    } else {
+      var why = (v.lite && v.lite.enabled !== false) ? '当前安装包不满足轻量更新条件（原生壳或基线版本不一致），本次下载最新完整安装包。' : '';
+      html += '<div class="upd-btns"><button class="btn primary lg" data-act="install">立即更新（下载并安装）</button><button class="btn ghost lg" data-act="close-upd">稍后再说</button></div>';
+      html += '<div class="upd-note">' + why + '下载后自动校验 SHA-256；安装包来自 GitHub Release，训练记录和设置不受影响</div>';
+    }
     return html;
   }
   function dataUpdateModalHTML() {
@@ -541,18 +615,45 @@
   function startInstall() {
     var v = state.update; if (!v) return;
     if (state.install && state.install.status === 'permission') { Bridge.installPending(); return; }
-    state.install = { status: 'downloading', pct: 0 };
+    var lite = state.updateLite;
+    var forceFull = state.forceFull || (state.install && state.install.mode === 'full' && state.install.status === 'error');
+    if (lite && !forceFull) {
+      state.install = { status: 'downloading', pct: 0, mode: 'lite' };
+      refreshUpdateBox(); refreshUpdateModal();
+      try { Bridge.downloadAppLite(lite.url, lite.sha256, lite.size || 0, lite.version || v.app_version); }
+      catch (e) { state.install = { status: 'error', msg: String(e.message || e), mode: 'lite' }; refreshUpdateBox(); refreshUpdateModal(); }
+      return;
+    }
+    startInstallFull();
+  }
+  function startInstallFull() {
+    var v = state.update; if (!v) return;
+    state.forceFull = true;
+    state.install = { status: 'downloading', pct: 0, mode: 'full' };
     refreshUpdateBox(); refreshUpdateModal();
     var name = v.apk_name || ('fit-self-v' + v.app_version + '.apk');
     try { Bridge.downloadAndInstall(v.apk_url, v.apk_sha256 || '', name); }
-    catch (e) { state.install = { status: 'error', msg: String(e.message || e) }; refreshUpdateBox(); refreshUpdateModal(); }
+    catch (e) { state.install = { status: 'error', msg: String(e.message || e), mode: 'full' }; refreshUpdateBox(); refreshUpdateModal(); }
   }
   window.__updateEvent = function (ev) {
     if (!ev) return;
-    if (ev.type === 'progress') { state.install = { status: 'downloading', pct: ev.pct }; refreshUpdateBox(); refreshUpdateModal(); }
-    else if (ev.type === 'error') { state.install = { status: 'error', msg: ev.msg || '未知错误' }; refreshUpdateBox(); refreshUpdateModal(); toast('更新失败：' + (ev.msg || '未知错误'), 3000); }
-    else if (ev.type === 'need_permission') { state.install = { status: 'permission' }; refreshUpdateBox(); refreshUpdateModal(); toast('请允许“安装未知应用”，返回后点“继续安装”', 3600); }
-    else if (ev.type === 'installing') { state.install = { status: 'installing' }; refreshUpdateBox(); refreshUpdateModal(); }
+    if (ev.type === 'progress') { state.install = { status: 'downloading', pct: ev.pct, mode: (state.install && state.install.mode) || 'full' }; refreshUpdateBox(); refreshUpdateModal(); }
+    else if (ev.type === 'lite_progress') { state.install = { status: 'downloading', pct: Math.max(0, Math.min(100, +ev.pct || 0)), mode: 'lite' }; refreshUpdateBox(); refreshUpdateModal(); }
+    else if (ev.type === 'lite_stage') { state.install = { status: 'downloading', pct: 100, mode: 'lite', stage: ev.stage || 'unzip' }; refreshUpdateBox(); refreshUpdateModal(); }
+    else if (ev.type === 'lite_done') {
+      state.install = { status: 'applying', mode: 'lite', version: ev.version || (state.update && state.update.app_version) };
+      updateLogPush({ ts: Date.now(), type: 'app', title: '已完成 App 轻量更新 v' + (ev.version || ''), detail: '只下载了 ' + fmtSize(ev.size || 0) + ' 的增量，校验通过并自动应用到本机（不用重装 APK）' });
+      refreshUpdateBox(); refreshUpdateModal();
+      toast('轻量更新完成，正在重启 App…', 2600);
+      setTimeout(function () { try { Bridge.reloadApp(); } catch (e) { location.reload(); } }, 700);
+    }
+    else if (ev.type === 'lite_error') {
+      state.install = { status: 'error', msg: ev.msg || '轻量更新失败', mode: 'lite' };
+      refreshUpdateBox(); refreshUpdateModal(); toast('轻量更新失败：' + (ev.msg || '未知错误'), 3200);
+    }
+    else if (ev.type === 'error') { state.install = { status: 'error', msg: ev.msg || '未知错误', mode: (state.install && state.install.mode) || 'full' }; refreshUpdateBox(); refreshUpdateModal(); toast('更新失败：' + (ev.msg || '未知错误'), 3000); }
+    else if (ev.type === 'need_permission') { state.install = { status: 'permission', mode: 'full' }; refreshUpdateBox(); refreshUpdateModal(); toast('请允许“安装未知应用”，返回后点“继续安装”', 3600); }
+    else if (ev.type === 'installing') { state.install = { status: 'installing', mode: 'full' }; refreshUpdateBox(); refreshUpdateModal(); }
     else if (ev.type === 'saved') { /* 下载并校验完成，等待系统安装器 */ }
     else if (ev.type === 'permission') {
       if (ev.status && typeof ev.status === 'object') state.perms = ev.status; else refreshPermsState();
@@ -638,7 +739,7 @@
       '<button class="avatar" data-act="go-tab" data-id="mine">' + esc((s.nickname || '自健').slice(0, 1)) + '</button></div>';
     if (state.update) {
       var cl1 = String(state.update.changelog || '').split(/\n/)[0].replace(/^[·•\-*]\s*/, '');
-      html += '<div class="banner upd" data-act="open-upd" data-id="app"><span><b>发现新版本 v' + esc(state.update.app_version) + '</b>' + (cl1 ? '：' + esc(cl1.slice(0, 28)) + (cl1.length > 28 ? '…' : '') : '') + '</span><button class="btn primary sm" data-act="open-upd" data-id="app">查看更新内容</button></div>';
+      html += '<div class="banner upd" data-act="open-upd" data-id="app"><span><b>发现新版本 v' + esc(state.update.app_version) + '</b>' + (state.updateLite ? '（可轻量更新，约 ' + fmtSize(state.updateLite.size || 0) + '）' : '') + (cl1 ? '：' + esc(cl1.slice(0, 28)) + (cl1.length > 28 ? '…' : '') : '') + '</span><button class="btn primary sm" data-act="open-upd" data-id="app">查看更新内容</button></div>';
     }
     if (state.dataNote) {
       html += '<div class="banner data" data-act="open-upd" data-id="data"><span>已自动轻量更新' + (state.lwInfo ? '：' + esc(state.lwInfo.summary) + '（只下载了 ' + esc(state.lwInfo.sizeText) + '）' : '：动作库 v' + esc(state.dataVersion) + '，共 ' + state.exercises.length + ' 个动作') + '</span><button class="btn ghost sm" data-act="open-upd" data-id="data">详情</button></div>';
@@ -821,7 +922,13 @@
       return nowLw + '<div class="ub-title">正在检查更新…</div><div class="muted">' + esc(state.checkStage || '正在连接更新源…') + '</div><div class="dim" style="font-size:11.5px;margin-top:4px">依次尝试 GitHub raw / jsDelivr 等 ' + UPDATE_SOURCES.length + ' 个更新源，每个最多等 6–8 秒；发现新版会弹出更新内容</div><div class="dim" style="font-size:11.5px;margin-top:2px">当前 App v' + esc(state.appVersion) + ' · 动作库 v' + esc(state.dataVersion) + '（' + state.exercises.length + ' 个动作）</div>';
     }
     if (ins && ins.status === 'downloading') {
+      if (ins.mode === 'lite') {
+        return '<div class="ub-title">正在下载 App 轻量包 v' + esc(v.app_version) + '…</div><div class="progress"><i style="width:' + ins.pct + '%"></i></div><div class="muted num">' + ins.pct + '% · ' + (ins.stage === 'unzip' ? '校验通过，正在解压应用…' : '校验 SHA-256 后自动应用并重启，不用重装 App') + '</div>';
+      }
       return '<div class="ub-title">正在下载 v' + esc(v.app_version) + '…</div><div class="progress"><i style="width:' + ins.pct + '%"></i></div><div class="muted num">' + ins.pct + '% · 下载完成后自动调起系统安装，请点“安装”</div>';
+    }
+    if (ins && ins.status === 'applying') {
+      return '<div class="ub-title">轻量更新已应用，正在重启 App…</div><div class="muted">新版本 v' + esc(v.app_version) + ' 的资源已切换完成，重启后生效。</div>';
     }
     if (ins && ins.status === 'permission') {
       return '<div class="ub-title">需要允许安装未知应用</div><div class="muted" style="margin-bottom:8px">安装包已下载并校验完成。请在系统设置里为本应用打开“允许安装未知应用”，返回后点下面按钮继续。</div><button class="btn primary sm" data-act="install">继续安装</button>';
@@ -830,9 +937,17 @@
       return '<div class="ub-title">正在调起系统安装器…</div><div class="muted">如果没有弹出安装界面，请回到桌面通知栏点击下载完成的 APK。</div>';
     }
     if (ins && ins.status === 'error') {
-      return '<div class="ub-title" style="color:var(--danger)">更新失败</div><div class="muted" style="margin-bottom:8px">' + esc(ins.msg) + '</div><button class="btn primary sm" data-act="install">重试</button>';
+      var fullBtn2 = (ins.mode === 'lite' && state.updateLite && v && v.apk_url) ? '<button class="btn soft sm" data-act="install-full" style="margin-left:8px">下载完整包</button>' : '';
+      return '<div class="ub-title" style="color:var(--danger)">更新失败</div><div class="muted" style="margin-bottom:8px">' + esc(ins.msg) + '</div><button class="btn primary sm" data-act="install">重试</button>' + fullBtn2;
     }
     if (v) {
+      if (state.updateLite) {
+        return nowLw + '<div class="ub-title">发现新版本 v' + esc(v.app_version) + '（支持轻量更新）</div>' +
+          '<div class="muted">当前 v' + esc(state.appVersion) + ' · 只下载约 ' + fmtSize(state.updateLite.size || 0) + ' 的变更资源，不用下载 ' + (v.apk_size ? (v.apk_size / 1048576).toFixed(1) + ' MB 完整安装包' : '完整安装包') + '</div>' +
+          '<div class="ul-log">' + changelogHTML(v.changelog) + '</div>' +
+          '<button class="btn primary" data-act="install" style="width:100%">立即轻量更新（约 ' + fmtSize(state.updateLite.size || 0) + '）</button>' +
+          '<div class="dim" style="font-size:11px;margin-top:6px">校验 SHA-256 和文件清单后自动应用并重启；不需要重新安装 APK，数据不受影响</div>' + updateLogHTML();
+      }
       return nowLw + '<div class="ub-title">发现新版本 v' + esc(v.app_version) + '</div>' +
         '<div class="muted">当前 v' + esc(state.appVersion) + (v.apk_size ? ' · 安装包 ' + (v.apk_size / 1048576).toFixed(1) + ' MB' : '') + '</div>' +
         '<div class="ul-log">' + changelogHTML(v.changelog) + '</div>' +
@@ -845,7 +960,7 @@
     if (!state.lastCheck) {
       return '<div class="ub-title">等待检查更新</div><div class="muted">App v' + esc(state.appVersion) + ' · 动作库 v' + esc(state.dataVersion) + '（' + state.exercises.length + ' 个动作）</div>';
     }
-    return nowLw + '<div class="ub-title" style="color:var(--ok)">✓ 已是最新版本</div><div class="muted">App v' + esc(state.appVersion) + ' · 动作库 v' + esc(state.dataVersion) + '（' + state.exercises.length + ' 个动作）· AI 示范视频 ' + demoCount() + ' 个</div>' + (state.dataError ? '<div class="dim" style="font-size:11.5px;margin-top:4px;color:var(--danger)">' + esc(state.dataError) + '</div>' : '') +
+    return nowLw + '<div class="ub-title" style="color:var(--ok)">✓ 已是最新版本</div><div class="muted">App ' + esc(appVerLabel()) + ' · 动作库 v' + esc(state.dataVersion) + '（' + state.exercises.length + ' 个动作）· AI 示范视频 ' + demoCount() + ' 个</div>' + (state.dataError ? '<div class="dim" style="font-size:11.5px;margin-top:4px;color:var(--danger)">' + esc(state.dataError) + '</div>' : '') +
       '<div class="dim" style="font-size:11.5px;margin-top:4px">上次检查：' + fmtCheckTime(state.lastCheck) + (state.updateSource ? ' · 更新源：' + esc(state.updateSource) : '') + (state.lastCheckMs ? ' · 耗时 ' + (state.lastCheckMs < 1000 ? state.lastCheckMs + ' 毫秒' : (state.lastCheckMs / 1000).toFixed(1) + ' 秒') : '') + (state.lastCheckBytes ? ' · 版本信息 ' + fmtSize(state.lastCheckBytes) : '') + '</div>' + updateLogHTML();
   }
   function pageMine() {
@@ -910,7 +1025,7 @@
     html += '</div></div>';
 
     html += '<div class="set-block"><h3>版本与更新</h3><div class="card set-card">';
-    html += '<div class="kv"><span>App 版本</span><b>v' + esc(state.appVersion) + '</b></div>';
+    html += '<div class="kv"><span>App 版本</span><b>v' + esc(state.appVersion) + (state.liteActive ? '（轻量更新，安装包 v' + esc(state.nativeVersion) + '）' : '') + '</b></div>';
     html += '<div class="kv"><span>动作库数据版本</span><b>v' + esc(state.dataVersion) + ' · ' + state.exercises.length + ' 个动作</b></div>';
     html += '<div class="kv"><span>AI 真人示范视频</span><b>已上线 ' + demoCount() + ' 个动作 · 本机已缓存 ' + Object.keys(demoUrls).length + ' 个</b></div>';
     html += '<div class="kv"><span>开源动作（free-exercise-db）</span><b>' + state.exercises.filter(function (e) { return e.source === 'free-exercise-db'; }).length + ' 个</b></div>';
@@ -2070,6 +2185,7 @@
       }
       case 'vd-retry': delete demoErr[id]; renderExSheet(id); break;
       case 'install': startInstall(); break;
+      case 'install-full': startInstallFull(); break;
       // 编辑器
       case 'new-plan': state.editing = newPlanDraft(); state.pickerQ = ''; renderEditor(); break;
       case 'edit-plan': state.editing = clone(planOf(id)); state.pickerQ = ''; renderEditor(); break;
@@ -2160,7 +2276,7 @@
 
   /* ======================= 启动 ======================= */
   function boot() {
-    state.appVersion = (window.FitApp && Bridge.getVersionName && Bridge.getVersionName()) || APP_VERSION_FALLBACK;
+    initAppVersion();
     Promise.all([fetchJSON('data/exercises.json'), fetchJSON('data/plans.json')]).then(function (res) {
       var bundledEx = res[0], bundledPlans = res[1];
       var storedEx = null, storedDv = 0;

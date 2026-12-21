@@ -68,6 +68,9 @@ jobs:
             python3 scripts/gen_patch.py --extra "scripts/extra_v${DATA_VERSION}.py" --version "$DATA_VERSION"
           fi
 
+      - name: Generate app lightweight update package
+        run: python3 scripts/gen_lite.py
+
       - name: Read version
         id: ver
         run: |
@@ -118,17 +121,19 @@ jobs:
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add static/version.json static/patches app/assets/www/data/exercises.json app/assets/www/img app/res 2>/dev/null || true
+          git add static/version.json static/patches static/updates app/assets/www/data/exercises.json app/assets/www/img app/res 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "nothing to commit"
           else
-            git commit -m "chore: 发布 v${VERSION}，同步 APK 校验信息与动作库数据 [skip ci]"
+            git commit -m "chore: 发布 v${VERSION}，同步 APK 校验信息、轻量包与动作库数据 [skip ci]"
             git push
           fi
 
       - name: Purge jsDelivr hot-update cache
         run: |
-          for p in static/version.json static/patches/patch_v2.json static/patches/patch_v3.json static/videos/index.json; do
+          LITE_REL="$(python3 -c "import json;v=json.load(open('static/version.json',encoding='utf-8'));u=v.get('lite',{}).get('url','');print('/'.join(u.split('/main/',1)[1:]))" 2>/dev/null || true)"
+          echo "lite: $LITE_REL"
+          for p in static/version.json static/patches/patch_v2.json static/patches/patch_v3.json static/videos/index.json $LITE_REL; do
             curl -s --max-time 30 "https://purge.jsdelivr.net/gh/zfdtyjx/fit-self-app@main/$p" | head -c 300 || true
             echo
           done
