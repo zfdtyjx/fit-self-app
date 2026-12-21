@@ -9,6 +9,7 @@ import android.app.PendingIntent;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
@@ -38,8 +39,10 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -50,7 +53,11 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 /**
  * 自健 FitSelf · 安卓壳
@@ -62,7 +69,11 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE = 1001;
     private static final int REQ_PERM = 1002;
     private static final String CHANNEL_ID = "fitself_train";
+    /** v2.7.0 轻量更新原生壳基线：只有改了安卓原生代码才递增，并与 version_code 保持一致 */
+    private static final int LITE_NATIVE_BASELINE = 10;
     private WebView web;
+    private volatile File activeHotDir = null;
+    private volatile JSONObject activeLite = null;
     private ValueCallback<Uri[]> filePathCallback;
     private Uri pendingApkUri;
     private TextToSpeech tts;
@@ -104,7 +115,7 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         s.setTextZoom(100);
         s.setGeolocationEnabled(true);
         createNotificationChannel();
@@ -114,6 +125,7 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
 
         web.addJavascriptInterface(new Bridge(), "FitApp");
+        initHotDir();
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -122,8 +134,10 @@ public class MainActivity extends Activity {
                     String path = u.getPath();
                     if (path == null || path.equals("/")) path = "/index.html";
                     try {
-                        InputStream is = getAssets().open("www" + path);
-                        return new WebResourceResponse(guessMime(path), mimeIsText(path) ? "utf-8" : null, 200, "OK", null, is);
+                        InputStream is = openHotOrAsset(path);
+                        Map<String, String> hdr = new HashMap<>();
+                        hdr.put("Cache-Control", "no-cache");
+                        return new WebResourceResponse(guessMime(path), mimeIsText(path) ? "utf-8" : null, 200, "OK", hdr, is);
                     } catch (IOException e) {
                         return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null,
                                 new ByteArrayInputStream("not found".getBytes()));
@@ -211,6 +225,121 @@ public class MainActivity extends Activity {
         String p = path.toLowerCase();
         return p.endsWith(".html") || p.endsWith(".htm") || p.endsWith(".js") || p.endsWith(".css")
                 || p.endsWith(".json") || p.endsWith(".svg");
+    }
+
+    /* ======================= v2.7.0 App 整包轻量更新（网页资源热替换） ======================= */
+
+    private File hotRootDir() { return new File(getFilesDir(), "hot"); }
+
+    private int currentVersionCode() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 0; }
+    }
+
+    /** 优先用已应用的轻量更新目录里的文件，没有再用安装包内置 assets/www */
+    private InputStream openHotOrAsset(String path) throws IOException {
+        File dir = activeHotDir;
+        if (dir != null) {
+            String rel = path.startsWith("/") ? path.substring(1) : path;
+            File f = new File(dir, rel);
+            String base = dir.getCanonicalPath() + File.separator;
+            if (f.isFile() && f.getCanonicalPath().startsWith(base)) {
+                return new FileInputStream(f);
+            }
+        }
+        return getAssets().open("www" + path);
+    }
+
+    private static int cmpVer(String a, String b) {
+        String[] pa = String.valueOf(a == null ? "0" : a).split("[.\\-+]");
+        String[] pb = String.valueOf(b == null ? "0" : b).split("[.\\-+]");
+        int n = Math.max(pa.length, pb.length);
+        for (int i = 0; i < n; i++) {
+            int x = 0, y = 0;
+            try { if (i < pa.length) x = Integer.parseInt(pa[i].replaceAll("[^0-9]", "")); } catch (Exception ignored) {}
+            try { if (i < pb.length) y = Integer.parseInt(pb[i].replaceAll("[^0-9]", "")); } catch (Exception ignored) {}
+            if (x != y) return x > y ? 1 : -1;
+        }
+        return 0;
+    }
+
+    /** 启动时读取已激活的轻量更新；原生壳基线变了或安装包已经不比热更旧就清掉旧热更文件 */
+    private void initHotDir() {
+        activeHotDir = null;
+        activeLite = null;
+        File root = hotRootDir();
+        File af = new File(root, "active.json");
+        if (!af.isFile()) return;
+        try {
+            JSONObject o = new JSONObject(readSmallText(af));
+            int nc = o.optInt("native_code", -1);
+            if (nc != LITE_NATIVE_BASELINE) {
+                deleteTree(root);
+                return;
+            }
+            String hver = o.optString("version", "");
+            String apkVer = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            if (hver.length() == 0 || cmpVer(hver, apkVer) <= 0) {
+                // 装上的完整 APK 已经是同一版或更新，就不再用旧的热更文件覆盖它
+                deleteTree(root);
+                return;
+            }
+            String dirName = o.optString("dir", "");
+            if (!dirName.matches("[A-Za-z0-9._-]+")) { af.delete(); return; }
+            File d = new File(root, dirName);
+            if (d.isDirectory()) {
+                activeHotDir = d;
+                activeLite = o;
+            } else {
+                af.delete();
+            }
+        } catch (Exception e) {
+            try { deleteTree(root); } catch (Exception ignored) {}
+        }
+    }
+
+    private static String readSmallText(File f) throws IOException {
+        FileInputStream in = new FileInputStream(f);
+        try {
+            int len = (int) Math.min(f.length(), 65536L);
+            byte[] b = new byte[len];
+            int off = 0, n;
+            while (off < len && (n = in.read(b, off, len - off)) > 0) off += n;
+            return new String(b, 0, off, "UTF-8");
+        } finally {
+            try { in.close(); } catch (Exception ignored) {}
+        }
+    }
+
+    private static void deleteTree(File f) {
+        if (f == null || !f.exists()) return;
+        try {
+            File[] kids = f.listFiles();
+            if (kids != null) for (File k : kids) deleteTree(k);
+            f.delete();
+        } catch (Exception ignored) {}
+    }
+
+    private static String sha256File(File f) throws Exception {
+        MessageDigest md = MessageDigest.getInstance("SHA-256");
+        FileInputStream in = new FileInputStream(f);
+        try {
+            byte[] buf = new byte[65536]; int n;
+            while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
+        } finally {
+            try { in.close(); } catch (Exception ignored) {}
+        }
+        return toHex(md.digest());
+    }
+
+    private void emitJson(String json) { emit(json); }
+
+    private void emitLiteError(String msg) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("type", "lite_error");
+            o.put("msg", msg == null ? "轻量更新失败" : msg);
+            emit(o.toString());
+        } catch (Exception ignored) {}
     }
 
     private void openExternal(Uri u) {
@@ -394,12 +523,37 @@ public class MainActivity extends Activity {
     class Bridge {
         @JavascriptInterface
         public String getVersionName() {
-            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "2.6.0"; }
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "2.7.0"; }
         }
 
         @JavascriptInterface
         public int getVersionCode() {
-            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 9; }
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 10; }
+        }
+
+        /** v2.7.0 App 整包轻量更新状态：是否支持、当前原生壳基线、已应用的轻量版本 */
+        @JavascriptInterface
+        public String getLiteInfo() {
+            try {
+                PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                JSONObject o = new JSONObject();
+                o.put("supported", true);
+                o.put("nativeVersion", pi.versionName);
+                o.put("nativeCode", pi.versionCode);
+                o.put("nativeBaseline", LITE_NATIVE_BASELINE);
+                File dir = activeHotDir;
+                JSONObject al = activeLite;
+                o.put("active", dir != null && al != null);
+                if (dir != null && al != null) {
+                    o.put("version", al.optString("version", ""));
+                    o.put("baseContent", al.optString("base_content", ""));
+                    o.put("liteSize", al.optLong("size", 0));
+                    o.put("appliedAt", al.optLong("ts", 0));
+                }
+                return o.toString();
+            } catch (Exception e) {
+                return "{\"supported\":false}";
+            }
         }
 
         @JavascriptInterface
@@ -537,6 +691,209 @@ public class MainActivity extends Activity {
                 if (pendingApkUri != null) launchInstaller(pendingApkUri);
                 else emitSimple("error", "msg", "安装包不存在，请重新下载");
             }});
+        }
+
+        /** v2.7.0：下载并应用 App 整包轻量更新（zip），校验 SHA-256/大小/清单后自动切换资源 */
+        @JavascriptInterface
+        public void downloadAppLite(final String url, final String sha256, final long size, final String version) {
+            new Thread(new Runnable() { @Override public void run() { doDownloadAppLite(url, sha256, size, version); } }).start();
+        }
+
+        /** v2.7.0：应用轻量更新后重新加载页面（让热更资源生效） */
+        @JavascriptInterface
+        public void reloadApp() {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                try { if (web != null) web.loadUrl("https://" + HOST + "/index.html"); } catch (Exception ignored) {}
+            }});
+        }
+    }
+
+    /* ======================= v2.7.0 App 整包轻量更新实现 ======================= */
+
+    private JSONObject unzipLite(File zip, File dest) {
+        ZipInputStream zis = null;
+        int count = 0;
+        long total = 0;
+        try {
+            zis = new ZipInputStream(new BufferedInputStream(new FileInputStream(zip)));
+            ZipEntry e;
+            String base = dest.getCanonicalPath() + File.separator;
+            byte[] buf = new byte[32768];
+            while ((e = zis.getNextEntry()) != null) {
+                String name = e.getName().replace('\\', '/');
+                while (name.startsWith("./")) name = name.substring(2);
+                if (name.endsWith("/") || name.length() == 0) continue;
+                if (name.startsWith("/") || name.contains("..") || name.length() > 240) return null;
+                if (++count > 800) return null;
+                File out = new File(dest, name);
+                if (!out.getCanonicalPath().startsWith(base)) return null;
+                File parent = out.getParentFile();
+                if (parent != null) parent.mkdirs();
+                FileOutputStream fos = new FileOutputStream(out);
+                try {
+                    int n;
+                    while ((n = zis.read(buf)) > 0) {
+                        total += n;
+                        if (total > 48L * 1024 * 1024) return null;
+                        fos.write(buf, 0, n);
+                    }
+                } finally {
+                    fos.close();
+                }
+            }
+            File mf = new File(dest, "lite_manifest.json");
+            if (!mf.isFile()) return null;
+            return new JSONObject(readSmallText(mf));
+        } catch (Exception e) {
+            Log.w(TAG, "unzip lite failed", e);
+            return null;
+        } finally {
+            try { if (zis != null) zis.close(); } catch (Exception ignored) {}
+        }
+    }
+
+    private void doDownloadAppLite(String url, String sha256, long size, String version) {
+        File tmpZip = new File(getCacheDir(), "lite-update.zip");
+        HttpURLConnection conn = null;
+        try {
+            if (url == null || !url.startsWith("https://")) { emitLiteError("下载地址不合法"); return; }
+            if (sha256 == null || !sha256.matches("[0-9a-fA-F]{64}")) { emitLiteError("轻量包缺少 SHA-256 校验值"); return; }
+            if (version == null || !version.matches("[0-9A-Za-z._-]+")) { emitLiteError("版本号不合法"); return; }
+            URL u = new URL(url);
+            conn = (HttpURLConnection) u.openConnection();
+            conn.setInstanceFollowRedirects(true);
+            conn.setConnectTimeout(20000);
+            conn.setReadTimeout(60000);
+            conn.setRequestProperty("User-Agent", "FitSelf-Updater");
+            conn.setRequestProperty("Accept", "application/zip,application/octet-stream,*/*");
+            int code = conn.getResponseCode();
+            if (code != HttpURLConnection.HTTP_OK) { emitLiteError("轻量包下载失败 HTTP " + code); return; }
+            long total = conn.getContentLengthLong();
+            if (size > 0 && total > 0 && total != size) {
+                emitLiteError("轻量包大小不符（服务器 " + total + "B，清单 " + size + "B）");
+                return;
+            }
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            long done = 0, lastPct = -1;
+            InputStream in = conn.getInputStream();
+            FileOutputStream out = new FileOutputStream(tmpZip);
+            try {
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    done += n;
+                    if (done > 32L * 1024 * 1024) { emitLiteError("轻量包超过 32MB 上限，已拒绝"); return; }
+                    out.write(buf, 0, n);
+                    md.update(buf, 0, n);
+                    if (total > 0) {
+                        long pct = done * 100 / total;
+                        if (pct != lastPct) {
+                            lastPct = pct;
+                            emitJson("{\"type\":\"lite_progress\",\"pct\":" + (int) pct + "}");
+                        }
+                    }
+                }
+            } finally {
+                try { out.close(); } catch (Exception ignored) {}
+                try { in.close(); } catch (Exception ignored) {}
+            }
+            if (size > 0 && done != size) {
+                tmpZip.delete();
+                emitLiteError("轻量包大小不符（下载 " + done + "B，清单 " + size + "B）");
+                return;
+            }
+            String actual = toHex(md.digest());
+            if (!sha256.equalsIgnoreCase(actual)) {
+                tmpZip.delete();
+                emitLiteError("轻量包校验失败（SHA-256 不一致），已丢弃");
+                return;
+            }
+            emitJson("{\"type\":\"lite_stage\",\"stage\":\"unzip\"}");
+            int myCode = currentVersionCode();
+            if (LITE_NATIVE_BASELINE <= 0) { emitLiteError("当前安装包不支持轻量更新，请下载完整安装包"); return; }
+            File root = hotRootDir();
+            root.mkdirs();
+            String dirName = "v" + version.replaceAll("[^0-9A-Za-z._-]", "_");
+            File stage = new File(root, "stage_" + dirName);
+            deleteTree(stage);
+            stage.mkdirs();
+            JSONObject manifest = unzipLite(tmpZip, stage);
+            if (manifest == null) {
+                deleteTree(stage);
+                emitLiteError("轻量包内容不完整或清单无效");
+                return;
+            }
+            if (!version.equals(manifest.optString("version", ""))) {
+                deleteTree(stage);
+                emitLiteError("轻量包版本与更新清单不一致");
+                return;
+            }
+            int minCode = manifest.optInt("min_native_code", 0);
+            int nativeCode = manifest.optInt("native_code", 0);
+            if (nativeCode != LITE_NATIVE_BASELINE || minCode > LITE_NATIVE_BASELINE) {
+                deleteTree(stage);
+                emitLiteError("当前安装包不满足轻量更新条件，请下载完整安装包");
+                return;
+            }
+            JSONArray files = manifest.optJSONArray("files");
+            if (files == null) {
+                deleteTree(stage);
+                emitLiteError("轻量包清单缺少文件列表");
+                return;
+            }
+            String base = stage.getCanonicalPath() + File.separator;
+            for (int i = 0; i < files.length(); i++) {
+                JSONObject fi = files.optJSONObject(i);
+                if (fi == null) { deleteTree(stage); emitLiteError("轻量包清单格式错误"); return; }
+                String p = fi.optString("path", "");
+                if (p.length() == 0 || p.startsWith("/") || p.contains("..")) { deleteTree(stage); emitLiteError("轻量包文件名不合法"); return; }
+                File f = new File(stage, p);
+                if (!f.isFile() || !f.getCanonicalPath().startsWith(base)) { deleteTree(stage); emitLiteError("轻量包缺少文件：" + p); return; }
+                long want = fi.optLong("size", -1);
+                if (want >= 0 && f.length() != want) { deleteTree(stage); emitLiteError("轻量包文件大小不符：" + p); return; }
+                String wantSha = fi.optString("sha256", "");
+                if (wantSha.length() > 0) {
+                    String haveSha = sha256File(f);
+                    if (!wantSha.equalsIgnoreCase(haveSha)) { deleteTree(stage); emitLiteError("轻量包文件校验失败：" + p); return; }
+                }
+            }
+            File dir = new File(root, dirName);
+            deleteTree(dir);
+            if (!stage.renameTo(dir)) { deleteTree(stage); emitLiteError("轻量包写入失败，请检查存储空间"); return; }
+            JSONObject act = new JSONObject();
+            act.put("lite_update", true);
+            act.put("version", version);
+            act.put("native_code", LITE_NATIVE_BASELINE);
+            act.put("base_content", manifest.optString("base_content", ""));
+            act.put("dir", dirName);
+            act.put("size", done);
+            act.put("sha256", actual);
+            act.put("ts", System.currentTimeMillis());
+            File tmpAct = new File(root, "active.json.tmp");
+            FileOutputStream fos = new FileOutputStream(tmpAct);
+            try { fos.write(act.toString().getBytes("UTF-8")); } finally { fos.close(); }
+            File af = new File(root, "active.json");
+            if (af.exists()) af.delete();
+            if (!tmpAct.renameTo(af)) { deleteTree(dir); emitLiteError("轻量更新激活失败，请重试"); return; }
+            // 清理旧版本热更目录，只保留刚激活的这一份
+            File[] kids = root.listFiles();
+            if (kids != null) for (File k : kids) {
+                String kn = k.getName();
+                if (k.isDirectory() && !kn.equals(dirName)) deleteTree(k);
+            }
+            tmpZip.delete();
+            activeHotDir = dir;
+            activeLite = act;
+            JSONObject doneEv = new JSONObject();
+            doneEv.put("type", "lite_done");
+            doneEv.put("version", version);
+            doneEv.put("size", done);
+            emit(doneEv.toString());
+        } catch (Exception e) {
+            Log.w(TAG, "lite update failed", e);
+            emitLiteError(e.getMessage() == null ? e.toString() : e.getMessage());
+        } finally {
+            if (conn != null) conn.disconnect();
         }
     }
 
