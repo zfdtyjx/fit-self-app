@@ -249,7 +249,20 @@ public class MainActivity extends Activity {
         return getAssets().open("www" + path);
     }
 
-    /** 启动时读取已激活的轻量更新；原生壳基线变了就清掉旧热更文件，避免旧网页盖住新安装包 */
+    private static int cmpVer(String a, String b) {
+        String[] pa = String.valueOf(a == null ? "0" : a).split("[.\\-+]");
+        String[] pb = String.valueOf(b == null ? "0" : b).split("[.\\-+]");
+        int n = Math.max(pa.length, pb.length);
+        for (int i = 0; i < n; i++) {
+            int x = 0, y = 0;
+            try { if (i < pa.length) x = Integer.parseInt(pa[i].replaceAll("[^0-9]", "")); } catch (Exception ignored) {}
+            try { if (i < pb.length) y = Integer.parseInt(pb[i].replaceAll("[^0-9]", "")); } catch (Exception ignored) {}
+            if (x != y) return x > y ? 1 : -1;
+        }
+        return 0;
+    }
+
+    /** 启动时读取已激活的轻量更新；原生壳基线变了或安装包已经不比热更旧就清掉旧热更文件 */
     private void initHotDir() {
         activeHotDir = null;
         activeLite = null;
@@ -260,7 +273,13 @@ public class MainActivity extends Activity {
             JSONObject o = new JSONObject(readSmallText(af));
             int nc = o.optInt("native_code", -1);
             if (nc != LITE_NATIVE_BASELINE) {
-                af.delete();
+                deleteTree(root);
+                return;
+            }
+            String hver = o.optString("version", "");
+            String apkVer = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            if (hver.length() == 0 || cmpVer(hver, apkVer) <= 0) {
+                // 装上的完整 APK 已经是同一版或更新，就不再用旧的热更文件覆盖它
                 deleteTree(root);
                 return;
             }
@@ -274,7 +293,7 @@ public class MainActivity extends Activity {
                 af.delete();
             }
         } catch (Exception e) {
-            try { af.delete(); } catch (Exception ignored) {}
+            try { deleteTree(root); } catch (Exception ignored) {}
         }
     }
 
