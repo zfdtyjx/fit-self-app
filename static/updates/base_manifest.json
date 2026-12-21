@@ -1,0 +1,931 @@
+{
+  "base_version": "2.7.0",
+  "native_code": 10,
+  "created": "2026-12-21",
+  "native_hash": "f124376a6fb07893e5b5c8755bcdd24a4f5fb45f340dcc7a1923fdf50d2cda59",
+  "native": {
+    "src/com/zd/fitself/MainActivity.java": "f5c30ba1cb3309fa3fd81b0697c3ddcc9fb2b6d1272ba1c122cacbdd5cae83b2",
+    "res/values/strings.xml": "f40b6cc5f4fa234d9f81713c16f46757a7a60502165fabf08431eb96c60b01ac",
+    "res/values/colors.xml": "7b63e2abd396385e283ed9c215154bebf77c6acefc2470e3584fae01cbd20e2c",
+    "res/values/styles.xml": "ed420845ea624feee94634bf284fcbb7fa3b6d3119253665d41dccd40ffa4206",
+    "AndroidManifest.xml": "3f06eb63c9948b4afd7d4fcc2b7f10338dfd266efaddccfc1f7dcd35ee240f13"
+  },
+  "www": {
+    "app.js": {
+      "size": 182391,
+      "sha256": "66ba47e65419c0e2b90a72c4ccd80ee795ebe991bbe87d12f5f8d68b69ca5af2"
+    },
+    "data/demos.json": {
+      "size": 1514,
+      "sha256": "031ffdce2d6be3cd9b6f0222e7921d0a1ee30bacd648bb4faaf243e04646e678"
+    },
+    "data/exercises.json": {
+      "size": 81506,
+      "sha256": "d79ad8adc0a0e04dd9098d03e54432fbee372adfe0cc9c50d2e933e79231a82f"
+    },
+    "data/plans.json": {
+      "size": 7046,
+      "sha256": "a34bd48b7207388a2d5ae293488e1c80f1581c8f041f009bff942f48ab6b1575"
+    },
+    "img/ex/Air_Bike_0.jpg": {
+      "size": 14092,
+      "sha256": "5c9462b4e1a9361fafd457ca6b2aee060f34f76566f42ad47434380a028e651f"
+    },
+    "img/ex/Air_Bike_1.jpg": {
+      "size": 14592,
+      "sha256": "5d71730ac376769fa1486da61dd7c53289c2c3dcaa83de40a4b114294bf6d6d7"
+    },
+    "img/ex/Alternate_Hammer_Curl_0.jpg": {
+      "size": 17210,
+      "sha256": "4501064b3b7fd6672ea8ff3ced866dccc7be60e861a19a4e204c392a6072b2e0"
+    },
+    "img/ex/Alternate_Hammer_Curl_1.jpg": {
+      "size": 16927,
+      "sha256": "c2ea716d8e5839aef21b0edbfbcf13797c88c49caa09e59721e5a3ee05ea453d"
+    },
+    "img/ex/Barbell_Bench_Press_-_Medium_Grip_0.jpg": {
+      "size": 20210,
+      "sha256": "b17262c540c01e233083969b40bd5feca26c5e370355e8df2da3ee0b70b29620"
+    },
+    "img/ex/Barbell_Bench_Press_-_Medium_Grip_1.jpg": {
+      "size": 20026,
+      "sha256": "17865575fb1982c5fc378d7af41e5ec023c8554912eac0787bf76f8a9f3fc574"
+    },
+    "img/ex/Barbell_Curl_0.jpg": {
+      "size": 15347,
+      "sha256": "67311e73a07df5c4e44dfdb7a56b47ce87907923dfe2cb8643e086f5c59d4288"
+    },
+    "img/ex/Barbell_Curl_1.jpg": {
+      "size": 15598,
+      "sha256": "7d8dbd377b8d16de70878b89c5313dab78c987716e046a1b2b2d30fa63d6bbb3"
+    },
+    "img/ex/Barbell_Deadlift_0.jpg": {
+      "size": 18990,
+      "sha256": "eee5161130c6fbfd5eedd82072c2deff758d0270a19d6c6cf415a06ae96d5a64"
+    },
+    "img/ex/Barbell_Deadlift_1.jpg": {
+      "size": 18805,
+      "sha256": "311ff6df635034da48bc9fb557380837821662c6dae3636e012b91b57130bbc2"
+    },
+    "img/ex/Barbell_Hip_Thrust_0.jpg": {
+      "size": 17463,
+      "sha256": "9c8b185356c4052346e31e212632c0deff511df0db946e248282785ab44ff662"
+    },
+    "img/ex/Barbell_Hip_Thrust_1.jpg": {
+      "size": 16758,
+      "sha256": "1e42a239e4f87ae60fa58011493a0795629a364d588b23cb1621b5323a75ad87"
+    },
+    "img/ex/Barbell_Incline_Bench_Press_-_Medium_Grip_0.jpg": {
+      "size": 20459,
+      "sha256": "d7075154e83b288ede69fe0b4166987ace4769f8a448a32b53781b2a700c8b31"
+    },
+    "img/ex/Barbell_Incline_Bench_Press_-_Medium_Grip_1.jpg": {
+      "size": 20346,
+      "sha256": "6dcbf50cb78447d38d72246a591f64e0d29a36dc6b9bf437f6369f64426dacc7"
+    },
+    "img/ex/Barbell_Lunge_0.jpg": {
+      "size": 18234,
+      "sha256": "78c69dc0c8820fd3b6620441932ae9e6707d66b3a750530b3d1acd91e9d48c16"
+    },
+    "img/ex/Barbell_Lunge_1.jpg": {
+      "size": 19152,
+      "sha256": "be3c951062250ea4a51703549feb42c0a23c92e63415d38c990528a6d8ae8c30"
+    },
+    "img/ex/Barbell_Shoulder_Press_0.jpg": {
+      "size": 20009,
+      "sha256": "def4993824724b8ff65e289dc5d9eef39c006e35e00343c191fddc3f7a4a8b28"
+    },
+    "img/ex/Barbell_Shoulder_Press_1.jpg": {
+      "size": 19902,
+      "sha256": "1d04638bd803ee8662785a5f9fdf083bbe57a3dfe283fd3ae0723a31cc1cb645"
+    },
+    "img/ex/Barbell_Squat_0.jpg": {
+      "size": 20164,
+      "sha256": "bf56342f01540ee1a775cba2dfab3108d275bc796372362d44d04773f2d511b5"
+    },
+    "img/ex/Barbell_Squat_1.jpg": {
+      "size": 20259,
+      "sha256": "de4233ab3f0e50afacf892d536974c999f6ff5e3c68e0161d086d7cdb97dfb92"
+    },
+    "img/ex/Bench_Dips_0.jpg": {
+      "size": 16412,
+      "sha256": "d20016d1a2d9ab1eb4c48391ccd02b0bd4dbfe0fa70aea78e9bc5f833562765d"
+    },
+    "img/ex/Bench_Dips_1.jpg": {
+      "size": 16475,
+      "sha256": "0a997991aeaa2f37d2f30018e1839031590a6f701edbaec9728a0f46a0d7702f"
+    },
+    "img/ex/Bent_Over_Barbell_Row_0.jpg": {
+      "size": 18520,
+      "sha256": "94286f9038dca9f634163cdf2297c4bca709eb2f1d9cb5d04e0df06dbe3631d7"
+    },
+    "img/ex/Bent_Over_Barbell_Row_1.jpg": {
+      "size": 19025,
+      "sha256": "db637abf05be7f812b5f96993a4611edcc2094f71db3dc933932645215f4a094"
+    },
+    "img/ex/Bodyweight_Squat_0.jpg": {
+      "size": 11189,
+      "sha256": "b5949d193fc3bf2640f4dab8b5c457fb6fdce14334b6769310aee2278449e2a8"
+    },
+    "img/ex/Bodyweight_Squat_1.jpg": {
+      "size": 12080,
+      "sha256": "d60b770762c08f593982c8b7085f433a43d3a0ca78ea72f3a04aff2e050c11f2"
+    },
+    "img/ex/Butt_Lift_Bridge_0.jpg": {
+      "size": 14039,
+      "sha256": "8f8e17d0202addf270363db345603edd4a07d4fc7bd28fb0da435b79ede1ba17"
+    },
+    "img/ex/Butt_Lift_Bridge_1.jpg": {
+      "size": 14605,
+      "sha256": "77de1ef7bdc2c415f956a0a647d5b0ec78ced06d8bf9e04303754379da8e85a5"
+    },
+    "img/ex/Butterfly_0.jpg": {
+      "size": 21990,
+      "sha256": "d534e54b6dc13d85075abab84ef30aeb6d26f7108131aaebf2892d364ae7213d"
+    },
+    "img/ex/Butterfly_1.jpg": {
+      "size": 21387,
+      "sha256": "b8410bc3b168ff7b3ce19a05e78f08550298d3058766ea16ea6c308db3b6723b"
+    },
+    "img/ex/Cable_Crunch_0.jpg": {
+      "size": 17197,
+      "sha256": "bdad17f311fbbafa16f6eee8b4d52c50440de7eaaf0a47c616290caef94735b2"
+    },
+    "img/ex/Cable_Crunch_1.jpg": {
+      "size": 16957,
+      "sha256": "495a1ad90379d6e6b4d1a172a9e4644cb1b199ef076270c7e1957f8912df4851"
+    },
+    "img/ex/Cable_Hammer_Curls_-_Rope_Attachment_0.jpg": {
+      "size": 19326,
+      "sha256": "f42b10fe0584e65070e01365ff6084ccf8067045170323656b162ba45a4c5f00"
+    },
+    "img/ex/Cable_Hammer_Curls_-_Rope_Attachment_1.jpg": {
+      "size": 19179,
+      "sha256": "d4d2ffa6650133a0e9c7aba529079908b1471e8b72a1e88195d47526d9beeb2c"
+    },
+    "img/ex/Cable_Rear_Delt_Fly_0.jpg": {
+      "size": 17030,
+      "sha256": "8619c841179cd0e15ab11003c848d2994654772d167e521392649b537209931a"
+    },
+    "img/ex/Cable_Rear_Delt_Fly_1.jpg": {
+      "size": 17985,
+      "sha256": "dc7333d7120194da8f43d5b2cc2f2b087a00aab83ddd5e0929f2802e20657da2"
+    },
+    "img/ex/Cable_Shoulder_Press_0.jpg": {
+      "size": 21613,
+      "sha256": "c2c0d444ab1ef4e0ec5467b093246d254361b403a71b53bc98bc21a0451831f5"
+    },
+    "img/ex/Cable_Shoulder_Press_1.jpg": {
+      "size": 21088,
+      "sha256": "43be7b0e0515d32d8780eb7b17aff070be5b857eccfc6a1203f0349b60037800"
+    },
+    "img/ex/Cat_Stretch_0.jpg": {
+      "size": 13830,
+      "sha256": "8ef6ed776419070dfad95fa5acfc197b739b70626d6a303c709d56648f055e83"
+    },
+    "img/ex/Cat_Stretch_1.jpg": {
+      "size": 13801,
+      "sha256": "a065cfae138e7e751c3ad7398ab7a086096cba7e6ed645ed2be1c84edaed51c5"
+    },
+    "img/ex/Chest_And_Front_Of_Shoulder_Stretch_0.jpg": {
+      "size": 11095,
+      "sha256": "7d7fee0c1e00d4f1d888786df2232e35e7ac8fb0ce06824433460f8f0168e9ac"
+    },
+    "img/ex/Chest_And_Front_Of_Shoulder_Stretch_1.jpg": {
+      "size": 10748,
+      "sha256": "ccea527cd9bd1e32db5eea9a270f35f5af1e829f66c524de7cb19e3ff71e2215"
+    },
+    "img/ex/Childs_Pose_0.jpg": {
+      "size": 13525,
+      "sha256": "023f46280ccc56311bcfd3fa311cfa8a1ade835398fd5c42f75e134bd96ac98b"
+    },
+    "img/ex/Childs_Pose_1.jpg": {
+      "size": 13555,
+      "sha256": "b401d2113400678358a2e806a0d93a7994f0c04d622c647fb3d546abc31708fc"
+    },
+    "img/ex/Close-Grip_Barbell_Bench_Press_0.jpg": {
+      "size": 19183,
+      "sha256": "aeecb904c86d9a28f0e7919f0b90b85c758f90271bc4a341b597a9381f30fb2c"
+    },
+    "img/ex/Close-Grip_Barbell_Bench_Press_1.jpg": {
+      "size": 19383,
+      "sha256": "3dd25af6c460b593bf9835f01f7fbcbaef94fce3663c14eec86f8a6c3be327ad"
+    },
+    "img/ex/Close-Grip_Front_Lat_Pulldown_0.jpg": {
+      "size": 16304,
+      "sha256": "767ad90ad8b2231c86dc04c3a5fafa361c5c510c9e6a20b246ecff21af638193"
+    },
+    "img/ex/Close-Grip_Front_Lat_Pulldown_1.jpg": {
+      "size": 16280,
+      "sha256": "e5b2875145826f314bee13a0af30a10d559ec9e7d162ced9c4ca9fe8614bce45"
+    },
+    "img/ex/Concentration_Curls_0.jpg": {
+      "size": 17826,
+      "sha256": "6fdcd4173334c303bb565b21a488d892e85f5c2f5bf04680699583c30df26ea8"
+    },
+    "img/ex/Concentration_Curls_1.jpg": {
+      "size": 17721,
+      "sha256": "3e620512ca4c2b53974cbac068b8ce73c2a938903f6110191235727bd8d9001f"
+    },
+    "img/ex/Cross-Body_Crunch_0.jpg": {
+      "size": 15298,
+      "sha256": "57eca2822953c1547d388fd9c97ce445882ae26df18fa5d7af9fc504d12d3558"
+    },
+    "img/ex/Cross-Body_Crunch_1.jpg": {
+      "size": 15810,
+      "sha256": "befc2229f4e2ab2a73bc3a60b06cc3bbe93cd9aeea89cc319d2ea0260c75aec1"
+    },
+    "img/ex/Crunches_0.jpg": {
+      "size": 15262,
+      "sha256": "cb7eb82547bb7b93ecbdb4fdab82e40c5faf484cd7be95747ce69b4908d55afe"
+    },
+    "img/ex/Crunches_1.jpg": {
+      "size": 15363,
+      "sha256": "0a74f320232650602f7a80b94c02af7d669fd09bee396290dd42bfc448327871"
+    },
+    "img/ex/Dead_Bug_0.jpg": {
+      "size": 7060,
+      "sha256": "d27dddb284341bb9717ee74fe96674ba4d1918da82538c2e240336e89bed7a8f"
+    },
+    "img/ex/Dead_Bug_1.jpg": {
+      "size": 7499,
+      "sha256": "3a3f82899997bf302fbf5c9be2ed64a1e206f0530dd785e2a14718649e25ab38"
+    },
+    "img/ex/Decline_Barbell_Bench_Press_0.jpg": {
+      "size": 21433,
+      "sha256": "621f5a340e85a5e7ffb05fa0968adc2b55b2e848d68083435b4d1546cd4089a1"
+    },
+    "img/ex/Decline_Barbell_Bench_Press_1.jpg": {
+      "size": 23059,
+      "sha256": "dfe29e1022226749159134efd0c2f40e9702f5ed08b6b77498804544c7502279"
+    },
+    "img/ex/Decline_Crunch_0.jpg": {
+      "size": 17832,
+      "sha256": "2f72cde724ca62215e19808a0d61be408e34e732a23275e25e289908f7416150"
+    },
+    "img/ex/Decline_Crunch_1.jpg": {
+      "size": 17332,
+      "sha256": "fd456d7bfbaa19b573379399747a7d0ce62d656bf1b86af07b9cc428f949b7f6"
+    },
+    "img/ex/Dips_-_Chest_Version_0.jpg": {
+      "size": 18906,
+      "sha256": "8dc50068a37de4e943f7d5501b63e75427a8c52e2309dcbf9fb8ce85943b6ae7"
+    },
+    "img/ex/Dips_-_Chest_Version_1.jpg": {
+      "size": 18773,
+      "sha256": "d50f428179cc0d33ecb27b6168608685f18878a3c7eae146e294350756b3c0d6"
+    },
+    "img/ex/Dumbbell_Bench_Press_0.jpg": {
+      "size": 17901,
+      "sha256": "90023db1ff882a3d2786914ddb9c2579b4a01cf6afff20f16a23a29bd7579daf"
+    },
+    "img/ex/Dumbbell_Bench_Press_1.jpg": {
+      "size": 17879,
+      "sha256": "02a8b0c20303ea2dad8b8a9859ae554ba69ddcade4a884d011f1a7b2160340b0"
+    },
+    "img/ex/Dumbbell_Bicep_Curl_0.jpg": {
+      "size": 15460,
+      "sha256": "301675c43b21c09309673e347cb5f12dd1e5b9ed427e851c39ce664fd61b3dc2"
+    },
+    "img/ex/Dumbbell_Bicep_Curl_1.jpg": {
+      "size": 15453,
+      "sha256": "cae8663951ad890644c05e2d38f21d391cddec4dc7ba329bf44651212354c5bb"
+    },
+    "img/ex/Dumbbell_Flyes_0.jpg": {
+      "size": 16829,
+      "sha256": "ced996f0123f88815afdcadd8813ded25b506182fee9a86e39a151d4ef510a2c"
+    },
+    "img/ex/Dumbbell_Flyes_1.jpg": {
+      "size": 16897,
+      "sha256": "9e7ba7a873502d0cba7d81ecf7202e64917e34167d64d61764cc6d9caab8f812"
+    },
+    "img/ex/Dumbbell_Incline_Row_0.jpg": {
+      "size": 25541,
+      "sha256": "98105b86ce0dd744fa1a9bd456f8558c5a91e13996cc2c2f1c0771f50fb3d72f"
+    },
+    "img/ex/Dumbbell_Incline_Row_1.jpg": {
+      "size": 25579,
+      "sha256": "03054ed10bb9d9295c432541146dbaaaeaac30b2d7e4ddb1c6cdef7dd9cb2c7b"
+    },
+    "img/ex/Dumbbell_Lunges_0.jpg": {
+      "size": 16343,
+      "sha256": "d597c8af3af814712c63aac95b57f5e564cffd0c852b126799baccdc0c229163"
+    },
+    "img/ex/Dumbbell_Lunges_1.jpg": {
+      "size": 17737,
+      "sha256": "550803e905f3b78c1ea249522d49aeff8efd53540750a400a1dab4efb4271535"
+    },
+    "img/ex/Dumbbell_One-Arm_Shoulder_Press_0.jpg": {
+      "size": 16192,
+      "sha256": "9983f3924bce02ca23623118e8b3e1119b913f292a9852995d5b5c3378e95073"
+    },
+    "img/ex/Dumbbell_One-Arm_Shoulder_Press_1.jpg": {
+      "size": 16271,
+      "sha256": "9df64d27cf8b7aa7530ab424817351507f8a46c9b2e09b391a510517ca791483"
+    },
+    "img/ex/Dumbbell_Shoulder_Press_0.jpg": {
+      "size": 18070,
+      "sha256": "a7edf8aecb78968a165ebc08ad333a6acbbe0aa0dac9a60d004de38f19a00c64"
+    },
+    "img/ex/Dumbbell_Shoulder_Press_1.jpg": {
+      "size": 18223,
+      "sha256": "4d7632f6807b9ddbe8f7c579bed289668d2f99e5f4b79b38a066b584210b7465"
+    },
+    "img/ex/Dumbbell_Shrug_0.jpg": {
+      "size": 14498,
+      "sha256": "a21f78bf799720607fa5f13d1b12a91285b354c867a27495e9e2db6889efe9c2"
+    },
+    "img/ex/Dumbbell_Shrug_1.jpg": {
+      "size": 14473,
+      "sha256": "69d1f302163e037365e0964225bf6490dc3ba1523835da9df553ce112cca3a93"
+    },
+    "img/ex/Dynamic_Chest_Stretch_0.jpg": {
+      "size": 9989,
+      "sha256": "7fb305398d882d82067e7702bbdea63e49db136ffbc9bc4ad40954ba75e84800"
+    },
+    "img/ex/Dynamic_Chest_Stretch_1.jpg": {
+      "size": 10292,
+      "sha256": "af8396d7f7c20dc2e016d43a3ce6ec74e85d6b70b213f457f1a0cc45137a195d"
+    },
+    "img/ex/Face_Pull_0.jpg": {
+      "size": 17284,
+      "sha256": "c495732bfc19a394d3b2c1cd7008384e69d26b31c6a1f84e77d9b38faeb5df65"
+    },
+    "img/ex/Face_Pull_1.jpg": {
+      "size": 18966,
+      "sha256": "7dbc59a8519f77cf12fae38b4646997dad3e94d9df72eb8d3baa99f603f79b2b"
+    },
+    "img/ex/Flat_Bench_Cable_Flyes_0.jpg": {
+      "size": 17363,
+      "sha256": "2139711bd65e82650c73e4e9680441725a3aa6cc52383b4dbcd92be1090cf08f"
+    },
+    "img/ex/Flat_Bench_Cable_Flyes_1.jpg": {
+      "size": 17148,
+      "sha256": "317c5295d792aea48739a2d570c2f9d29cdcd7a6c62ebe3049c36fa9f4e4e5f5"
+    },
+    "img/ex/Flat_Bench_Lying_Leg_Raise_0.jpg": {
+      "size": 17489,
+      "sha256": "b885de6a2c17f746ff59972967abb434bf74716483ab6150d58770d05e6e3a29"
+    },
+    "img/ex/Flat_Bench_Lying_Leg_Raise_1.jpg": {
+      "size": 17514,
+      "sha256": "533a219ab79d1ff46558baec3d93acea756d290beef013c00c038fc8b0f51fd4"
+    },
+    "img/ex/Flutter_Kicks_0.jpg": {
+      "size": 15922,
+      "sha256": "76eff7811de5c8c1f1aa0f9ee92211abb908bccd10184efdd68226998d4611dd"
+    },
+    "img/ex/Flutter_Kicks_1.jpg": {
+      "size": 16179,
+      "sha256": "2de6a76059731aa721b4f50d78cb6026af12e9243369cc27052002f7733a7f55"
+    },
+    "img/ex/Freehand_Jump_Squat_0.jpg": {
+      "size": 19297,
+      "sha256": "c2a671eaafb7f4ebe8872f16198816d7dd5eb4caa5841f95c64b5e40413d1d0e"
+    },
+    "img/ex/Freehand_Jump_Squat_1.jpg": {
+      "size": 19020,
+      "sha256": "8991d156c806516486feda700654386b066431d9f726104e6a0a10f9825c067a"
+    },
+    "img/ex/Front_Barbell_Squat_0.jpg": {
+      "size": 20126,
+      "sha256": "45f9dd7381d384f70d86ddc6b3667fbd00fb490deb346beb693159637e550bbe"
+    },
+    "img/ex/Front_Barbell_Squat_1.jpg": {
+      "size": 19303,
+      "sha256": "9af6c0a5060f2f8799e9433f9f2366ed4e1b73c66f8f0e74f7d605250a901149"
+    },
+    "img/ex/Glute_Kickback_0.jpg": {
+      "size": 19231,
+      "sha256": "bbc6415acf7c64a54bee18052fd3f68bea7139fd0417d28c1288d65645c7d54e"
+    },
+    "img/ex/Glute_Kickback_1.jpg": {
+      "size": 19500,
+      "sha256": "8acb333345add01d554c29adee05c05219bb62fb8b72075419fb982789ea5bf4"
+    },
+    "img/ex/Goblet_Squat_0.jpg": {
+      "size": 13143,
+      "sha256": "b8abd04d9cffee3dd0af7b3ef19ebb8ad860f99416398c28db85f164f52ff08e"
+    },
+    "img/ex/Goblet_Squat_1.jpg": {
+      "size": 13318,
+      "sha256": "4ffdfdbebd9c0005be54e1d4efacead8b13f5d5e27594d5e9b794700c79a4f72"
+    },
+    "img/ex/Hack_Squat_0.jpg": {
+      "size": 31232,
+      "sha256": "68da01c2c0a1bbb13b7ff3f99af48d173a987f3c92b8f414345035957a2ae41a"
+    },
+    "img/ex/Hack_Squat_1.jpg": {
+      "size": 30803,
+      "sha256": "40ec0340366d97205e5d63ea27c3de5e4115cfbc6f4fac8403a8b8fe916f4d5c"
+    },
+    "img/ex/Hammer_Curls_0.jpg": {
+      "size": 14268,
+      "sha256": "d39c90f561d904c33d88413e81d907abd23ef2b5213717e6dacfb0f7939d684a"
+    },
+    "img/ex/Hammer_Curls_1.jpg": {
+      "size": 14468,
+      "sha256": "0fa66abca2202fec3005018e89d127d2a6e22b3054f8a26baf02a58860cfb1f6"
+    },
+    "img/ex/Hamstring_Stretch_0.jpg": {
+      "size": 13656,
+      "sha256": "3db7b3c570f0accf487a8d6d0b92362d5b2f4a2a8e832c882bf5653d59d21e1c"
+    },
+    "img/ex/Hamstring_Stretch_1.jpg": {
+      "size": 12763,
+      "sha256": "64cc9047bb4e87e503b46a5e7349010848cba1439764acd2d9f6047e62c26615"
+    },
+    "img/ex/Hanging_Leg_Raise_0.jpg": {
+      "size": 15357,
+      "sha256": "b19e7261244a430757eafe7e9e0a65740615c4b380f29bdaa0ebb3e82f5be9ff"
+    },
+    "img/ex/Hanging_Leg_Raise_1.jpg": {
+      "size": 16588,
+      "sha256": "67d39f0c9d06c03aa62be96d86e573d5b426b7bd7f84c3ec98ede218aa1fb20e"
+    },
+    "img/ex/Incline_Dumbbell_Flyes_0.jpg": {
+      "size": 16864,
+      "sha256": "f40eb8260116bb2d7a0a0f75b04b1cb659172742b7f925158896f7f0f0098db2"
+    },
+    "img/ex/Incline_Dumbbell_Flyes_1.jpg": {
+      "size": 16474,
+      "sha256": "7244ccb1db9521d453de2e12da8c9dc8d4d3ff852d71a0082f6e99ae7d9b2ed8"
+    },
+    "img/ex/Incline_Push-Up_0.jpg": {
+      "size": 19719,
+      "sha256": "80e784ba5532ab486cc0cfe589d0888dac44f3b674b0076b6e20e8c9987a6be7"
+    },
+    "img/ex/Incline_Push-Up_1.jpg": {
+      "size": 19669,
+      "sha256": "b9d95d876aefe797750349297f6a9df19aedfa24c5a1d948e55a5f31e1188adb"
+    },
+    "img/ex/Intermediate_Hip_Flexor_and_Quad_Stretch_0.jpg": {
+      "size": 12717,
+      "sha256": "74c8f39c050d8537d933ca24f9759d3a86b51af0aeb8e718a26b33f243174dc1"
+    },
+    "img/ex/Intermediate_Hip_Flexor_and_Quad_Stretch_1.jpg": {
+      "size": 14327,
+      "sha256": "deefdbfdef590e50e752817dec68852a131b589abe3abd4ae5e6cb8155d28ab5"
+    },
+    "img/ex/Inverted_Row_0.jpg": {
+      "size": 17547,
+      "sha256": "17ef337d90031025245785df55078e8271c0e27992aecd839a9953589c4fafba"
+    },
+    "img/ex/Inverted_Row_1.jpg": {
+      "size": 18180,
+      "sha256": "28a2a92feffa4f4d28afafdef052a72cffc43d167cf799ec5bc58525419fdfe2"
+    },
+    "img/ex/Leg_Extensions_0.jpg": {
+      "size": 21379,
+      "sha256": "b588d66e8dad63a864bb34221ce0b9cf999c97a51f5eb671c04d043081c95f46"
+    },
+    "img/ex/Leg_Extensions_1.jpg": {
+      "size": 21802,
+      "sha256": "7946597c0c4d994340542d9c4ea8facdf468bc7fb1540027d53e67687b3fa76a"
+    },
+    "img/ex/Leg_Press_0.jpg": {
+      "size": 21264,
+      "sha256": "0904895d940e0e62c35070cf488a8d07f566f85af2140eb0eb1e908bfcae1a0e"
+    },
+    "img/ex/Leg_Press_1.jpg": {
+      "size": 21170,
+      "sha256": "a08bffd563ef2d020a550354c5b3be85bf1a287fa2e5b304e653808b86987fc7"
+    },
+    "img/ex/Leverage_High_Row_0.jpg": {
+      "size": 19633,
+      "sha256": "2ab7ff586f0c44786b4c692cf38e2f38a3ef32f40dd5dad4a7709f60ea70b201"
+    },
+    "img/ex/Leverage_High_Row_1.jpg": {
+      "size": 20646,
+      "sha256": "21add546081ac7167aecb98b66eaa58c378a0e7c706cbcb86d9b99307bb6252e"
+    },
+    "img/ex/Lying_Glute_0.jpg": {
+      "size": 14531,
+      "sha256": "e6768072641f0f151648d1c7273ec99307f172fcadc31e0238ab1ba3e85598e7"
+    },
+    "img/ex/Lying_Glute_1.jpg": {
+      "size": 14744,
+      "sha256": "99dde3b1ab724c24686b23b6d557974a3313c3101ae9fbce58d9be7f646a1a5f"
+    },
+    "img/ex/Lying_Leg_Curls_0.jpg": {
+      "size": 20627,
+      "sha256": "bc93e95ca44afc9508d1f6509c4e231fc2d222a77e607e5c3a384094a68bc46c"
+    },
+    "img/ex/Lying_Leg_Curls_1.jpg": {
+      "size": 23292,
+      "sha256": "1ba9e27e71daa14874f09c88607a008a7aee2be942b8c4c246ea9918db952d33"
+    },
+    "img/ex/Lying_Triceps_Press_0.jpg": {
+      "size": 15251,
+      "sha256": "6eb32a28bd58ae3971b228cd5bfca8aa6b7354bd04ae43160937e6404102d67b"
+    },
+    "img/ex/Lying_Triceps_Press_1.jpg": {
+      "size": 14370,
+      "sha256": "394c4e6d7abf829e4eb0e6b80008d89ae38b49ee861ac2890064bb0f63668bd3"
+    },
+    "img/ex/Machine_Bench_Press_0.jpg": {
+      "size": 17841,
+      "sha256": "6371d5ba9ffe49358b9175f5e8eb4ab189f010fe155c5fbaff51e785c5baaf46"
+    },
+    "img/ex/Machine_Bench_Press_1.jpg": {
+      "size": 18136,
+      "sha256": "2742443c8347e085f0345e4171d4b1b1d9f89d5f06d14524c5c8388aa964a5a9"
+    },
+    "img/ex/Machine_Preacher_Curls_0.jpg": {
+      "size": 23657,
+      "sha256": "4b674c3864e4424cbe47c29fce943eae7189d2f8cfbc01181a725bf85bdbbd35"
+    },
+    "img/ex/Machine_Preacher_Curls_1.jpg": {
+      "size": 23705,
+      "sha256": "a8ed5e4e3846931bdc02bf347f17c2cffc448ab62d6a11f60fccecd7c8ca5f5c"
+    },
+    "img/ex/Machine_Shoulder_Military_Press_0.jpg": {
+      "size": 19537,
+      "sha256": "78da66ba5e5c84a132b5d94a814f4c38c61277650e50418c5f2063ef6e288833"
+    },
+    "img/ex/Machine_Shoulder_Military_Press_1.jpg": {
+      "size": 19314,
+      "sha256": "5cf274b10eceae55400f0cd0e58f0332f55a118b3d869ea04224c92e19d1bbea"
+    },
+    "img/ex/Mountain_Climbers_0.jpg": {
+      "size": 12821,
+      "sha256": "2b542dda507ed86ed028a4ec426d1025c1f216424b0791e907b5a570e35588bd"
+    },
+    "img/ex/Mountain_Climbers_1.jpg": {
+      "size": 12930,
+      "sha256": "557cc43609f7ebf55034ef183a1c4246fb534cb2170459e1499926ecf986cce0"
+    },
+    "img/ex/One-Arm_Dumbbell_Row_0.jpg": {
+      "size": 20127,
+      "sha256": "d6a561b9afac57b6b0a978c7a9f91e1706928b8cda339605bb62e92e9b9c6c8d"
+    },
+    "img/ex/One-Arm_Dumbbell_Row_1.jpg": {
+      "size": 20389,
+      "sha256": "2622c2d6bcda93dde92554b6077e5ccd3e8602358237f705fc75ca4f82dc1428"
+    },
+    "img/ex/Overhead_Stretch_0.jpg": {
+      "size": 10308,
+      "sha256": "8623d2bdda1aafa750e5cd7ca7432612cfa99bf2c6d804397e956b294a1fd887"
+    },
+    "img/ex/Overhead_Stretch_1.jpg": {
+      "size": 9656,
+      "sha256": "d56b4a9fd1fdec9de38e79fbbf48ab5be825e50feac34cd21befc64e520fcb3c"
+    },
+    "img/ex/Plank_0.jpg": {
+      "size": 12593,
+      "sha256": "a637ef029cbb54faa79e596521db152313bd9ebec1f71a8997258491bbf01cd2"
+    },
+    "img/ex/Plank_1.jpg": {
+      "size": 12260,
+      "sha256": "454b2426ac9e085de339ed5a54d5cec2b1daf30d64103a12b3831d62000c49fc"
+    },
+    "img/ex/Plyo_Push-up_0.jpg": {
+      "size": 13044,
+      "sha256": "0b5af60f08090e83d5deea37c170ce405077b9376398b1f646d9ac1e413a6163"
+    },
+    "img/ex/Plyo_Push-up_1.jpg": {
+      "size": 12927,
+      "sha256": "918cc8b41303253312bf34738328aa0cf0b519d148c7d26ddcbdb34687bab50f"
+    },
+    "img/ex/Preacher_Curl_0.jpg": {
+      "size": 17978,
+      "sha256": "24fee17355c351f58bc0c8372b05aa935e0382780f1c0126ad657264b839ca81"
+    },
+    "img/ex/Preacher_Curl_1.jpg": {
+      "size": 18125,
+      "sha256": "78ccab6b73176e630dd00b2b8be341886d29f456f2ef19c4a7bd2bc598b565ef"
+    },
+    "img/ex/Pullups_0.jpg": {
+      "size": 12804,
+      "sha256": "cd3e4ab712b7aacfd4317d0e045f6b4a7041f1f78c1aa3814d33bf77f5fef39d"
+    },
+    "img/ex/Pullups_1.jpg": {
+      "size": 12265,
+      "sha256": "a07ce01c1d60c9caf3757bb4c2411a5a32a7cb8ebb20c7875f5e257b20f886c3"
+    },
+    "img/ex/Pushups_0.jpg": {
+      "size": 15606,
+      "sha256": "ef830deb0d76f91c29094757d4da43523dc5611239af3ff356d26f72b47dac2f"
+    },
+    "img/ex/Pushups_1.jpg": {
+      "size": 15028,
+      "sha256": "b129809bcb3c5bb8ab1ec47886b8bbe0c8d658343ab43319bcec8d8250974b87"
+    },
+    "img/ex/Quad_Stretch_0.jpg": {
+      "size": 13656,
+      "sha256": "3db7b3c570f0accf487a8d6d0b92362d5b2f4a2a8e832c882bf5653d59d21e1c"
+    },
+    "img/ex/Quad_Stretch_1.jpg": {
+      "size": 13506,
+      "sha256": "5b474fa689e8d408df6abf9ab40d16619f891429f5a1fb9a9a42d4e70b70158a"
+    },
+    "img/ex/Reverse_Flyes_0.jpg": {
+      "size": 16184,
+      "sha256": "7d1140177181e54abc3c98eec3ff53b68f114ac06018502ecb766c1c8b9ec646"
+    },
+    "img/ex/Reverse_Flyes_1.jpg": {
+      "size": 16234,
+      "sha256": "87dd721a52a95c11488952c18c4623f508a213f35fc02107ed38c2c74ea0c9e5"
+    },
+    "img/ex/Romanian_Deadlift_0.jpg": {
+      "size": 16691,
+      "sha256": "978e9d6b264f67162a49fe1ad1e75b2209834ccebd1626c2954d89f079895e95"
+    },
+    "img/ex/Romanian_Deadlift_1.jpg": {
+      "size": 16169,
+      "sha256": "249cc22f84cc5c9b252a376bc661fa22a06adf3b1f520cd48aecf9c7c1585c39"
+    },
+    "img/ex/Rope_Jumping_0.jpg": {
+      "size": 20398,
+      "sha256": "7d49c177d4e287d0bc0defb18263e5169efe9bc917954be182279c3a96ab78eb"
+    },
+    "img/ex/Rope_Jumping_1.jpg": {
+      "size": 20304,
+      "sha256": "5292770b4e4771d23f72dbf5b0305e675bbf659a307f3e8a381e76a521659ad5"
+    },
+    "img/ex/Rowing_Stationary_0.jpg": {
+      "size": 19011,
+      "sha256": "10d425864cd3b78120fa22020c3671c571a91d423fae43f289fd9330a1ca52ec"
+    },
+    "img/ex/Rowing_Stationary_1.jpg": {
+      "size": 18414,
+      "sha256": "a702ae038fbe49d8d6b5892d3c75d6a15fb0072ccf6a9d3622cb814298079835"
+    },
+    "img/ex/Runners_Stretch_0.jpg": {
+      "size": 11067,
+      "sha256": "d0bf11263d6c023983c7e6618188433755e4ee0c19ff6634f875f5fb3f44d546"
+    },
+    "img/ex/Runners_Stretch_1.jpg": {
+      "size": 12778,
+      "sha256": "6767977cf4476a0511be2cb6cc11b8469c0bbee4c59833b8b4bc8a79f48b21f2"
+    },
+    "img/ex/Running_Treadmill_0.jpg": {
+      "size": 22530,
+      "sha256": "57298c70e4836883469ab68a4691ad6029f847330d7966d2b55accc34201b22e"
+    },
+    "img/ex/Running_Treadmill_1.jpg": {
+      "size": 18805,
+      "sha256": "d85887b6020c1379213d022eaf857874db9f429d6f075dac2943ddb863d0fdf6"
+    },
+    "img/ex/Russian_Twist_0.jpg": {
+      "size": 16831,
+      "sha256": "21d361ec6bae65fa1dbefe310640e1055537c24fa4d54fa31ee80a78b6bd84df"
+    },
+    "img/ex/Russian_Twist_1.jpg": {
+      "size": 16898,
+      "sha256": "269dbbe4a1dfc79f024531e17729576b6f84cddb57e45a9a273aa50e5fab90bd"
+    },
+    "img/ex/Seated_Cable_Rows_0.jpg": {
+      "size": 17129,
+      "sha256": "a942d9451a87d75acdcaa8ced79987468ef27ca1716133badb19270bb44ed208"
+    },
+    "img/ex/Seated_Cable_Rows_1.jpg": {
+      "size": 17126,
+      "sha256": "04dc68b8b17c7faabea5b453257a64b1453b3dba81b5a1bb7a62a6de97722f89"
+    },
+    "img/ex/Seated_Calf_Raise_0.jpg": {
+      "size": 15467,
+      "sha256": "ff99ddb93c3418533e3096de27cf7598f6ab2081ad00c321797a7dfd90c8995e"
+    },
+    "img/ex/Seated_Calf_Raise_1.jpg": {
+      "size": 15851,
+      "sha256": "f34b73cfe83a2169b3e44fb0213cec5592d9ede147093d6fc924e5b109ebf718"
+    },
+    "img/ex/Seated_Floor_Hamstring_Stretch_0.jpg": {
+      "size": 14311,
+      "sha256": "53d7e67062daf642a36d1ddd8ab5cf16893bdf939aada8e988714be76369ecbf"
+    },
+    "img/ex/Seated_Floor_Hamstring_Stretch_1.jpg": {
+      "size": 14311,
+      "sha256": "53d7e67062daf642a36d1ddd8ab5cf16893bdf939aada8e988714be76369ecbf"
+    },
+    "img/ex/Seated_Glute_0.jpg": {
+      "size": 16122,
+      "sha256": "e681a8923923356abbc1d15bfc7118f50bef2b04b6066be3982d97b1becfdd63"
+    },
+    "img/ex/Seated_Glute_1.jpg": {
+      "size": 15593,
+      "sha256": "078207b7024d61c1894a355f09f07a64529b8c24ac06dae72c176b059888145d"
+    },
+    "img/ex/Seated_Side_Lateral_Raise_0.jpg": {
+      "size": 16328,
+      "sha256": "d15607cd79a8786c1b720b42b711aea7ea1892c7ccd1edfbaf7812bb29a8fa67"
+    },
+    "img/ex/Seated_Side_Lateral_Raise_1.jpg": {
+      "size": 16863,
+      "sha256": "098d6f89a325f07e4bb28f5f8195af6585f9190760a6750cd6b3746206439a71"
+    },
+    "img/ex/Shoulder_Stretch_0.jpg": {
+      "size": 10428,
+      "sha256": "80d9804bef983aadd267c2c1241266c1aaea2877a56e4ec5d9c0da654606a3ca"
+    },
+    "img/ex/Shoulder_Stretch_1.jpg": {
+      "size": 9909,
+      "sha256": "52b9a2cd624a30d5e2b22115e6c04f014c6052d6fc38bcbe144a39e51295e6fa"
+    },
+    "img/ex/Side_Bridge_0.jpg": {
+      "size": 16775,
+      "sha256": "9a5ad3b2cab989b60a962c4612441b6e306c9d3630bbe35fdcb8a366ccafebc3"
+    },
+    "img/ex/Side_Bridge_1.jpg": {
+      "size": 15565,
+      "sha256": "1750b40bfb26f85e9e93edde8745c92859797f0974485c7d6720fd29ae1a7546"
+    },
+    "img/ex/Side_Lateral_Raise_0.jpg": {
+      "size": 14963,
+      "sha256": "56a66f480d5b91a94e27643378627f32e9427011557503289762046dc8ef19b8"
+    },
+    "img/ex/Side_Lateral_Raise_1.jpg": {
+      "size": 14919,
+      "sha256": "4342f2429c865d749672a2a1fd9c79763470da22985cc8469185965971ae226e"
+    },
+    "img/ex/Side_Leg_Raises_0.jpg": {
+      "size": 12812,
+      "sha256": "3d1514cabb000cbe9b7f35d7655f281075af7178de8c75b3fce7c494e1756d2d"
+    },
+    "img/ex/Side_Leg_Raises_1.jpg": {
+      "size": 13438,
+      "sha256": "f0b124b4b303213c43b37194b78e30cf862793139ba191fcab168b96bf941a80"
+    },
+    "img/ex/Side_Neck_Stretch_0.jpg": {
+      "size": 11234,
+      "sha256": "6acf4bfab7373ab3984a1062b72f1fdc77f2f0af8150021e6c8eb51b2c26bc26"
+    },
+    "img/ex/Side_Neck_Stretch_1.jpg": {
+      "size": 10129,
+      "sha256": "b80aed28f3869589a223e45aad25901b632eed0486b81316280afbf4700e00bd"
+    },
+    "img/ex/Sit-Up_0.jpg": {
+      "size": 18443,
+      "sha256": "804e9fef2750ea5ef8bffc1a5f4628505dc1326d6f556dd0d6241f462930759d"
+    },
+    "img/ex/Sit-Up_1.jpg": {
+      "size": 18676,
+      "sha256": "6818c605aba0aa1982b8eda76f06de30b5df8f14653799b1c83e3c1ae50e5d8d"
+    },
+    "img/ex/Split_Squats_0.jpg": {
+      "size": 13045,
+      "sha256": "baaf64c24880dfe60828a52078563fb30f64eeaed06ff9c62ac655b577212d55"
+    },
+    "img/ex/Split_Squats_1.jpg": {
+      "size": 13083,
+      "sha256": "59e0e0000e70f099ddf5b0cbb8c4bf39656fa8adace4028010c0e2ef3a196ee4"
+    },
+    "img/ex/Standing_Calf_Raises_0.jpg": {
+      "size": 16260,
+      "sha256": "a80a1ecfef3aa3a307c3c1254f03bd126596911f518ef900b21907de741aed11"
+    },
+    "img/ex/Standing_Calf_Raises_1.jpg": {
+      "size": 16190,
+      "sha256": "945889b23333b5421209ae45baf14d7b135bb8b9d0d4303e12c6e62d2ad991b0"
+    },
+    "img/ex/Standing_Dumbbell_Triceps_Extension_0.jpg": {
+      "size": 15217,
+      "sha256": "bf6c6376c6cbacadac9d92223a578a046050c0cc21e16b3285a1acf463f547e2"
+    },
+    "img/ex/Standing_Dumbbell_Triceps_Extension_1.jpg": {
+      "size": 15118,
+      "sha256": "46b2c0984b10721a114d4d3376b2dcd1a32c8d82fc0246368b77c248899c1622"
+    },
+    "img/ex/Standing_Gastrocnemius_Calf_Stretch_0.jpg": {
+      "size": 14837,
+      "sha256": "c3b0b303ab1a6e368797c7ce7524cc08e6e0171220556b5c4745e543ead79f68"
+    },
+    "img/ex/Standing_Gastrocnemius_Calf_Stretch_1.jpg": {
+      "size": 14631,
+      "sha256": "11b3bc52bbe224651a3fed0672202e2205abad707fef4e383f640fe9083f37b9"
+    },
+    "img/ex/Star_Jump_0.jpg": {
+      "size": 8366,
+      "sha256": "18d45aa8c49387bb32d50e239861a3141e708e8631602c6a497c6fbea8572592"
+    },
+    "img/ex/Star_Jump_1.jpg": {
+      "size": 10351,
+      "sha256": "d69773734a0b8571892f02bce6a3d13dd4dd9f833edde452122d0e0b8c33a17b"
+    },
+    "img/ex/Sumo_Deadlift_0.jpg": {
+      "size": 17252,
+      "sha256": "5e2cdbc3794ddcb9d9d4460d804d74e087aa3d1ad9863117d285004530209daf"
+    },
+    "img/ex/Sumo_Deadlift_1.jpg": {
+      "size": 16271,
+      "sha256": "e3494548ef32626e003a11d52a7b3a49247e593e44fdae646746189f39340186"
+    },
+    "img/ex/Superman_0.jpg": {
+      "size": 13830,
+      "sha256": "7a1c7a71bc3b8fb403a70e8a9272937fd8933f3e96f51e9b9ec4b999117a1467"
+    },
+    "img/ex/Superman_1.jpg": {
+      "size": 14359,
+      "sha256": "51a90e3fc85dfe3246471f9bd2158b9627befa66bbbd7343a3821eee11bb2918"
+    },
+    "img/ex/T-Bar_Row_with_Handle_0.jpg": {
+      "size": 31272,
+      "sha256": "172f66b9507d7acb0fbcc184f876bdae9a30d950c536f35996ae42c6b8bdf308"
+    },
+    "img/ex/T-Bar_Row_with_Handle_1.jpg": {
+      "size": 30578,
+      "sha256": "dc85d937dca01c868f935df1af82ca540d23bb20a49fd66fa60bc04dd3b5b14a"
+    },
+    "img/ex/Triceps_Pushdown_-_Rope_Attachment_0.jpg": {
+      "size": 21659,
+      "sha256": "e94f05275c9b48b76e386ab15db71c4de1ee3b1f25d1bb0c254a182934810e3c"
+    },
+    "img/ex/Triceps_Pushdown_-_Rope_Attachment_1.jpg": {
+      "size": 21716,
+      "sha256": "e76da5841eaa20efd6b916a38ae225455630485eede5288e8b702a164f14a1f0"
+    },
+    "img/ex/Triceps_Pushdown_0.jpg": {
+      "size": 19532,
+      "sha256": "e1599f2d0ab27859ec6f58c838075d3120ecb0420f88ef099549c42c9553aa0a"
+    },
+    "img/ex/Triceps_Pushdown_1.jpg": {
+      "size": 19789,
+      "sha256": "98902eb1a287b46962e81611857f4a57b62c276ba609c27bd16ff7ae8f2f4625"
+    },
+    "img/ex/Triceps_Stretch_0.jpg": {
+      "size": 10428,
+      "sha256": "80d9804bef983aadd267c2c1241266c1aaea2877a56e4ec5d9c0da654606a3ca"
+    },
+    "img/ex/Triceps_Stretch_1.jpg": {
+      "size": 10123,
+      "sha256": "057351776e7b82a7ef05e7ee4897b578919455776bb7d3910b1e9f9efe339b31"
+    },
+    "img/ex/Upright_Barbell_Row_0.jpg": {
+      "size": 14954,
+      "sha256": "75c32046653a45eec4730f3a230f896360d09ed57844498fe2d9043e37806a3e"
+    },
+    "img/ex/Upright_Barbell_Row_1.jpg": {
+      "size": 14973,
+      "sha256": "58a2e22a2ae46ade26d38413c3e050af8195b1f94ab5803dfec801671208bba5"
+    },
+    "img/ex/Upward_Stretch_0.jpg": {
+      "size": 10572,
+      "sha256": "93463ed2c9a7b24d7d3ff2ff7f0c2d7221c6fe157444f1730c38e833895c5608"
+    },
+    "img/ex/Upward_Stretch_1.jpg": {
+      "size": 9854,
+      "sha256": "8c396b53c0e7047309da4856511eb929905080410f026c4750e4dec895b4b0ce"
+    },
+    "img/ex/V-Bar_Pullup_0.jpg": {
+      "size": 21472,
+      "sha256": "679925675e22d656956bf290614264d0188e22449cdbc9704be5a6da427f203e"
+    },
+    "img/ex/V-Bar_Pullup_1.jpg": {
+      "size": 21349,
+      "sha256": "831c60aca43ff855d301aa7a2b447d7f060d9c1d74774ca2cfd3be2d49dca7cf"
+    },
+    "img/ex/Wide-Grip_Lat_Pulldown_0.jpg": {
+      "size": 18107,
+      "sha256": "8b77b49f392e3fa982e5017d41ee118223565da3b9325fa1180446c1ab597b76"
+    },
+    "img/ex/Wide-Grip_Lat_Pulldown_1.jpg": {
+      "size": 17931,
+      "sha256": "df9060b8b63969457fd2ecfe392b0add91614a30f608c7128af375f936ed89b1"
+    },
+    "img/plans/core_abs.jpg": {
+      "size": 36693,
+      "sha256": "dee23e2b565976d5f2c53361675c5b4e6253b8dd353d373aef987ab0b4b047d1"
+    },
+    "img/plans/fullbody_beginner.jpg": {
+      "size": 33539,
+      "sha256": "8929984ca081a38b303d7e0d5fd92b1e437ed22cd03e63b10cf7786b25a01e74"
+    },
+    "img/plans/hiit_burn.jpg": {
+      "size": 47485,
+      "sha256": "fe7fac41eeaea5e000ca61c98839b001b7cae09943102ceb9eabf5ab122bccd3"
+    },
+    "img/plans/leg_day.jpg": {
+      "size": 38290,
+      "sha256": "3cb948a5160f0a3cdde9be530138cffef4d4255d7727dab413241e27743a158c"
+    },
+    "img/plans/morning_warmup.jpg": {
+      "size": 36352,
+      "sha256": "b85a180d6559e48673f6671f76c45f1b1f84a051664678de1dac06ad028350cf"
+    },
+    "img/plans/pull_day.jpg": {
+      "size": 29135,
+      "sha256": "7dc5e46e689a2ef103a457cfee3095c4fdb825f3af2bd51bbafa6bdf9bcc6fcc"
+    },
+    "img/plans/push_day.jpg": {
+      "size": 38056,
+      "sha256": "deb78f8650d0dbbcb589000f353bc4d3697524c77f7f5ec6b3036d2112835e87"
+    },
+    "img/plans/stretch_cooldown.jpg": {
+      "size": 28042,
+      "sha256": "b194c83133312e4168c1159a57c91d200ccdd4ec9c293ab31f56f68b56c5fb5c"
+    },
+    "index.html": {
+      "size": 2140,
+      "sha256": "36a93ec5ab0c45634cc01065e71794988f95889889ad09ca89abb5a2fba76f5d"
+    },
+    "rhythm.js": {
+      "size": 22318,
+      "sha256": "714a8798f03fee0df8bd86cf91db9b6dc8cd0c2e17d4a9f2f413691f3f3d8a74"
+    },
+    "style.css": {
+      "size": 56290,
+      "sha256": "434cbfe94f5d3075504b987059793ba7ecda865da467dd0785ca3c0c5878dff8"
+    }
+  }
+}
