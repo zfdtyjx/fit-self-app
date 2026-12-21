@@ -8,6 +8,7 @@ WWW = os.path.join(ROOT, "app/assets/www")
 PORT = 8767
 VER = pathlib.Path(os.path.join(ROOT, "static/version.json")).read_text(encoding="utf-8")
 PATCH = pathlib.Path(os.path.join(ROOT, "static/patches/patch_v3.json")).read_text(encoding="utf-8")
+PATCH2 = pathlib.Path(os.path.join(ROOT, "static/patches/patch_v2.json")).read_text(encoding="utf-8")
 srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1", "--directory", WWW],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)
@@ -42,6 +43,12 @@ def new_page(browser, mode):
             if mode == "all-blocked":
                 return route.abort()
             return route.fulfill(status=200, headers=CORS, body=VER)
+        if "patch_v2.json" in u:
+            if mode == "fallback-raw-blocked" and "raw.githubusercontent.com" in u:
+                return route.abort()
+            if mode == "all-blocked":
+                return route.abort()
+            return route.fulfill(status=200, headers=CORS, body=PATCH2)
         if "patch_v3.json" in u:
             if mode == "fallback-raw-blocked" and "raw.githubusercontent.com" in u:
                 return route.abort()
@@ -55,6 +62,11 @@ def new_page(browser, mode):
     page.route("**/*", handle)
     return ctx, page
 
+def dismiss_upd(page):
+    """v2.6.0：启动自动检查完成后可能弹出“已自动完成轻量更新”弹窗，关掉后继续测试页面交互"""
+    time.sleep(0.9)
+    page.evaluate("var m=document.getElementById('upd-modal');if(m&&!m.classList.contains('hidden')){var b=m.querySelector('[data-act=\"close-upd\"]');if(b)b.click();}")
+
 try:
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path="/usr/local/bin/chromium",
@@ -64,6 +76,7 @@ try:
         ctx, page = new_page(browser, "fallback-raw-blocked")
         page.goto(f"http://127.0.0.1:{PORT}/index.html")
         page.wait_for_selector(".hero", timeout=8000)
+        dismiss_upd(page)
         ok = False
         for _ in range(24):
             time.sleep(0.4)
@@ -170,6 +183,7 @@ try:
         page.set_viewport_size({"width": 360, "height": 780})
         page.goto(f"http://127.0.0.1:{PORT}/index.html")
         page.wait_for_selector(".hero", timeout=8000)
+        dismiss_upd(page)
         page.click('#tabbar button[data-tab="sport"]')
         time.sleep(0.4)
         page.click('#sport-seg [data-act="seg"][data-id="library"]')

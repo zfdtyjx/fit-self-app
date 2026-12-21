@@ -10,6 +10,8 @@ WWW = os.path.join(ROOT, "app/assets/www")
 PORT = 8771
 VER = pathlib.Path(os.path.join(ROOT, "static/version.json")).read_text(encoding="utf-8")
 PATCH = pathlib.Path(os.path.join(ROOT, "static/patches/patch_v3.json")).read_text(encoding="utf-8")
+PATCH2 = pathlib.Path(os.path.join(ROOT, "static/patches/patch_v2.json")).read_text(encoding="utf-8")
+VERJ = json.loads(VER)
 INDEX = pathlib.Path(os.path.join(ROOT, "static/videos/index.json")).read_text(encoding="utf-8")
 VIDEO = os.path.join(ROOT, "static/videos/Bodyweight_Squat.mp4")
 POSTER = os.path.join(ROOT, "static/videos/posters/Bodyweight_Squat.jpg")
@@ -25,7 +27,7 @@ def check(name, cond, extra=""):
 STUB = """
 window.__spy = {spoken: [], stopped: 0, vib: 0};
 window.FitApp = {
-  getVersionName: function(){ return '2.5.0'; }, getVersionCode: function(){ return 8; },
+  getVersionName: function(){ return '%s'; }, getVersionCode: function(){ return %d; },""" % (VERJ["app_version"], VERJ["version_code"]) + """
   openUrl: function(){}, vibrate: function(){ window.__spy.vib++; }, setKeepScreenOn: function(){},
   downloadAndInstall: function(){}, installPending: function(){},
   speak: function(t){ window.__spy.spoken.push(t); }, stopSpeak: function(){ window.__spy.stopped++; },
@@ -33,6 +35,10 @@ window.FitApp = {
   requestPermission: function(){}, openAppSettings: function(){}, getSteps: function(){ return 5000; }, notifyDone: function(){}
 };
 """
+def dismiss_upd(page):
+    """v2.6.0：启动自动检查完成后的轻量更新弹窗先关掉，避免遮挡后续点击"""
+    time.sleep(0.9)
+    page.evaluate("var m=document.getElementById('upd-modal');if(m&&!m.classList.contains('hidden')){var b=m.querySelector('[data-act=\"close-upd\"]');if(b)b.click();}")
 CORS = {"Access-Control-Allow-Origin": "*"}
 
 def new_page(browser, mode):
@@ -48,6 +54,8 @@ def new_page(browser, mode):
         u = route.request.url
         if "version.json" in u:
             return route.fulfill(status=200, headers=dict(CORS, **{"Content-Type": "application/json"}), body=VER)
+        if "patch_v2.json" in u:
+            return route.fulfill(status=200, headers=dict(CORS, **{"Content-Type": "application/json"}), body=PATCH2)
         if "patch_v3.json" in u:
             return route.fulfill(status=200, headers=dict(CORS, **{"Content-Type": "application/json"}), body=PATCH)
         if "videos/index.json" in u:
@@ -93,7 +101,7 @@ try:
         ctx, page, hits = new_page(browser, "online")
         page.goto(f"http://127.0.0.1:{PORT}/index.html")
         page.wait_for_selector(".hero", timeout=8000)
-        time.sleep(0.8)
+        dismiss_upd(page)
         open_squat(page)
         check("详情出现视频模块 .ai-video", page.locator(".ai-video").count() == 1)
         check("矢量小健 .ai-demo 已让位（不重复显示）", page.locator(".ai-demo").count() == 0)
@@ -222,7 +230,7 @@ try:
         ctx, page, hits = new_page(browser, "offline")
         page.goto(f"http://127.0.0.1:{PORT}/index.html")
         page.wait_for_selector(".hero", timeout=8000)
-        time.sleep(0.8)
+        dismiss_upd(page)
         open_squat(page)
         page.wait_for_selector(".ai-video.failed", timeout=9000)
         fail_txt = page.locator(".ai-video.failed").inner_text()
@@ -239,7 +247,7 @@ try:
         ctx, page, hits = new_page(browser, "cdn")
         page.goto(f"http://127.0.0.1:{PORT}/index.html")
         page.wait_for_selector(".hero", timeout=8000)
-        time.sleep(0.8)
+        dismiss_upd(page)
         open_squat(page)
         page.wait_for_selector('#vd-el[src^="blob:"]', timeout=9000)
         check("raw 被拦时通过 jsDelivr 下载成功", hits["video"] == 1 and page.evaluate("document.getElementById('vd-el').videoWidth") == 1080, hits)
@@ -249,6 +257,7 @@ try:
         ctx, page, hits = new_page(browser, "online")
         page.goto(f"http://127.0.0.1:{PORT}/index.html")
         page.wait_for_selector(".hero", timeout=8000)
+        dismiss_upd(page)
         page.click('#tabbar button[data-tab="mine"]')
         page.wait_for_selector('[data-act="toggle"][data-id="aiDemo"]')
         mine = page.locator("#page").inner_text()
@@ -269,7 +278,7 @@ try:
         page.set_viewport_size({"width": 360, "height": 780})
         page.goto(f"http://127.0.0.1:{PORT}/index.html")
         page.wait_for_selector(".hero", timeout=8000)
-        time.sleep(0.8)
+        dismiss_upd(page)
         open_squat(page)
         page.wait_for_selector('#vd-el[src^="blob:"]', timeout=9000)
         sw = page.evaluate("document.documentElement.scrollWidth"); cw = page.evaluate("document.documentElement.clientWidth")

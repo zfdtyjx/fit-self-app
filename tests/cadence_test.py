@@ -18,7 +18,7 @@ def check(name, cond, extra=""):
 STUB = """
 window.__sim = { steps: 5000, ok: true };
 window.FitApp = {
-  getVersionName: function(){ return '2.5.0'; }, getVersionCode: function(){ return 8; },
+  getVersionName: function(){ return '2.6.0'; }, getVersionCode: function(){ return 9; },
   openUrl: function(){}, vibrate: function(){}, setKeepScreenOn: function(){},
   downloadAndInstall: function(){}, installPending: function(){}, speak: function(){}, stopSpeak: function(){},
   getPermissionStatus: function(){ return JSON.stringify({location:'granted', activity:'granted', notification:'granted', sdk:34}); },

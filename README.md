@@ -1,6 +1,6 @@
 # 自健 FitSelf
 
-个人自用的安卓健身 App（v2.5.0 界面仿华为运动健康）：**首页今日三环 + 今日步数 + 运动（训练计划 / 动作库 / 户外跑）+ 数据（周统计 / 12 周热力图 / 体重 / 勋章）+ 我的（资料 / 权限与传感器 / 设置 / 一键更新）**，内置实时合成运动音乐与节拍、热更新。
+个人自用的安卓健身 App（v2.6.0 界面仿华为运动健康）：**首页今日三环 + 今日步数 + 运动（训练计划 / 动作库 / 户外跑）+ 数据（周统计 / 12 周热力图 / 体重 / 勋章）+ 我的（资料 / 权限与传感器 / 设置 / 一键更新）**，内置实时合成运动音乐与节拍、热更新。
 纯原生安卓壳（WebView + 离线网页资源），APK 约 3.7 MB（含 214 张动作示意图 + 8 张计划封面），不依赖任何商业服务，断网可练。
 
 - 最新安装包（GitHub Release 直链）：<https://github.com/zfdtyjx/fit-self-app/releases/latest>
@@ -35,11 +35,11 @@
 
 ```json
 {
-  "app_version": "2.5.0",
-  "version_code": 8,
+  "app_version": "2.6.0",
+  "version_code": 9,
   "data_version": 3,
-  "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v2.5.0/fit-self-v2.5.0.apk",
-  "apk_name": "fit-self-v2.5.0.apk",
+  "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v2.6.0/fit-self-v2.6.0.apk",
+  "apk_name": "fit-self-v2.6.0.apk",
   "apk_sha256": "…",
   "apk_size": 123456,
   "patch_url": "https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/patches/patch_v3.json",
@@ -47,17 +47,19 @@
 }
 ```
 
-1. **动作库热更新（轻量，无需重装）**
-   - App 启动和切回前台时（每 30 分钟最多一次）读取 `version.json`；手动点“检查更新”也会立即检查。
+1. **动作库轻量更新（无需重装）**
+   - **每次启动 App（登录）自动检查**，切回前台时每 30 分钟最多再查一次；手动点“检查更新”也会立即检查。
    - 多源自动回退：`raw.githubusercontent.com` → `cdn.jsdelivr.net` → `fastly.jsdelivr.net` → `gcore.jsdelivr.net`，单源超时 6–8 秒；补丁文件也走同一组源。
-   - `data_version` 比本地高 → 只下载 `patch_url` 指向的**增量补丁**（只含新增/修改的动作和计划，v3 约 19 KB）→ 合并进本机存储 → 更新本地数据版本，不重装、不丢记录。
-   - 检查状态如实显示：检查中显示“正在检查更新…”；全部源失败显示“上次检查失败 + 具体原因”；成功显示当前 App 版本、动作库版本、动作数和实际更新源，不再把失败误报成“已是最新”。
-2. **AI 示范视频更新（v2.5.0，最轻量：只传视频文件，不重装 App、不发新版）**
+   - `data_version` 比本地高 → 从本机版本起**逐级**下载增量补丁 `patches/patch_v<n>.json`（每级约 17–19 KB，只含新增/修改的动作和计划）→ 合并进本机存储 → 更新本地数据版本，不重装、不丢记录（v2.6.0 修复：之前新装只合并最后一级补丁，会漏掉中间版本动作）。
+   - **看得见的轻量更新**：合并完成后弹窗列出本次变化（动作库 vX → vY：新增/更新几个动作、新增几套计划、新增几个 AI 示范视频，只下载了约 xx KB），首页同时显示绿色横幅；设置页保留最近更新记录（`fss_update_log_v1`）。
+   - 点“检查更新”立即有反应：按钮变“检查中…”，更新框实时显示正在连接第几个源 / 正在下载哪一级补丁，结束后用提示条明确说明：发现新版 / 本次轻量更新了什么 / 已是最新 / 失败原因。全部源失败显示“上次检查失败 + 具体原因”，不会误报“已是最新”。
+2. **AI 示范视频更新（最轻量：只传视频文件，不重装 App、不发新版）**
    - 示范视频放仓库 `static/videos/<动作 id>.mp4`（H.264 High / yuv420p / 无音轨 / faststart / 1080×1920），封面 `static/videos/posters/<动作 id>.jpg`，在 `static/videos/index.json` 的 `videos` 里登记 `src / poster / dur / size / sha256 / chapters[{t,label,tip}]`（动作 id 与 `data/exercises.json` 一致）。
-   - App 启动和每次检查更新时读取 `static/videos/index.json`（同样 raw → jsDelivr 多源回退），与内置 `data/demos.json` 合并后缓存到本机；新登记的动作自动在详情页和播放器出现视频，旧版 App 不用升级。
+   - App 每次启动和每次检查更新时读取 `static/videos/index.json`（同样 raw → jsDelivr 多源回退），与内置 `data/demos.json`、本机缓存索引合并；**发现新增视频会算作一次轻量更新，弹出“已自动完成轻量更新”并列出新增的动作名**，首页也显示横幅；旧版 App 不用升级。
    - 首次打开某动作详情时按需下载视频（约 1.7 MB/条，存 IndexedDB `demo:<动作 id>`），之后离线直接播。
 3. **App 更新（页面 / 逻辑 / 版本升级）**
-   - `app_version` 比当前高 → 设置页出现“发现新版本”，点“立即更新”由原生下载 GitHub Release 的 APK → 计算 SHA-256 与 `version.json` 比对 → 写入系统下载目录 → 调起系统安装器（首次需允许“安装未知应用”）。
+   - `app_version` 比当前高 → **每次打开 App 自动弹窗**「发现新版本 vX.Y.Z」，列出完整更新内容和安装包大小，可点「立即更新」或「稍后再说」；首页顶部同时出现更新横幅（含更新内容摘要 + 「查看更新内容」），“我的”页头和底栏也带红点/“有新版本”标记。
+   - 点“立即更新”由原生下载 GitHub Release 的 APK → 计算 SHA-256 与 `version.json` 比对 → 写入系统下载目录 → 调起系统安装器（首次需允许“安装未知应用”）；下载进度在弹窗和设置页同步显示。
    - 签名密钥固定（`app/keystore/fitself.jks`，仓库内以 `fitself.jks.b64` 备份），后续版本可直接覆盖安装。
 
 ## 目录结构
@@ -99,6 +101,7 @@ fit-self-app/
 ├── tests/tempo_test.py              # v2.3.1 训练节奏（慢/标准/快）与跟拍计数速度自动化测试
 ├── tests/cadence_test.py            # v2.4.0 步频自动配乐（户外跑步频驱动 BPM / 本地音乐变速 / 设置开关）自动化测试
 ├── tests/video_demo_test.py         # v2.5.0 AI 真人示范视频（加载/镜像回退/IndexedDB 缓存/离线回放/章节/慢放/兜底/播放器/窄屏）自动化测试
+├── tests/update_notify_test.py      # v2.6.0 启动自动弹窗提醒新版+更新内容 / 检查更新即时反馈 / 轻量更新跨级补丁与弹窗记录 自动化测试
 └── .github/workflows/release.yml    # 推送 main → 生成数据 → 构建签名 APK → 发布 Release → 回写校验信息
 ```
 
@@ -127,6 +130,7 @@ python3 tests/permission_outdoor_test.py  # 权限/步数/通知/户外跑
 python3 tests/tempo_test.py          # 训练节奏与跟拍计数速度
 python3 tests/cadence_test.py        # 步频自动配乐
 python3 tests/video_demo_test.py     # v2.5.0 AI 真人示范视频
+python3 tests/update_notify_test.py  # v2.6.0 更新提醒弹窗 + 轻量更新
 ```
 
 **新增一个 AI 示范视频**

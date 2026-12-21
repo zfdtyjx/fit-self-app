@@ -1,4 +1,4 @@
-/* 自健 FitSelf v2.5 · 主程序（纯原生 JS，无框架依赖，离线可用）
+/* 自健 FitSelf v2.6 · 主程序（纯原生 JS，无框架依赖，离线可用）
  * 界面仿华为运动健康：首页三环 / 运动（计划+动作库+户外跑）/ 数据（周统计+热力图+体重）/ 我的（勋章+设置+更新）
  */
 (function () {
@@ -7,10 +7,10 @@
   /* ======================= 常量与状态 ======================= */
   var LS = {
     ex: 'fss_exercises_v1', dv: 'fss_data_version', plans: 'fss_plans_v1', logs: 'fss_logs_v1',
-    set: 'fss_settings_v1', last: 'fss_last_plan_v1', body: 'fss_body_v1'
+    set: 'fss_settings_v1', last: 'fss_last_plan_v1', body: 'fss_body_v1', upd: 'fss_update_log_v1'
   };
   var BUNDLED_DATA_VERSION = 1;
-  var APP_VERSION_FALLBACK = '2.5.0';
+  var APP_VERSION_FALLBACK = '2.6.0';
   // 更新源：GitHub raw 优先；连不上时自动回退到 jsDelivr 镜像（安哥拉等网络访问 raw 不稳时用）
   var UPDATE_SOURCES = [
     { name: 'GitHub raw', base: 'https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/' },
@@ -60,7 +60,7 @@
   var Bridge = window.FitApp || {};
   (function () {
     var fb = {
-      getVersionName: function () { return APP_VERSION_FALLBACK; }, getVersionCode: function () { return 8; },
+      getVersionName: function () { return APP_VERSION_FALLBACK; }, getVersionCode: function () { return 9; },
       openUrl: function (u) { window.open(u, '_blank'); }, vibrate: function () {},
       setKeepScreenOn: function () {}, downloadAndInstall: function () { toast('请在手机 App 内使用一键更新'); },
       installPending: function () {}, speak: function () {}, stopSpeak: function () {},
@@ -75,6 +75,7 @@
     appVersion: APP_VERSION_FALLBACK, tab: 'home', sportSeg: 'plans', remote: null, update: null, checking: false, lastCheck: 0,
     install: null, dataNote: false, exFrame: 0, editing: null, sheet: null, pickerQ: '', logOpen: null,
     updateError: '', updateSource: '', lastCheckOk: false, dataError: '', lastPatchCount: 0, demoRefreshing: false,
+    updateModal: null, promptedKey: '', lwInfo: null, checkStage: '', checkPromise: null, lastCheckBytes: 0, lastCheckMs: 0,
     perms: {}, steps: { ok: false, raw: -1, today: 0 }
   };
   var LIB = { q: '', group: '全部', equip: '全部' };
@@ -165,14 +166,42 @@
       });
     });
   }
-  // 依次尝试多个更新源（raw 优先，失败自动切 jsDelivr 镜像），避免单一源被网络卡住
-  function fetchFromSources(relPath, timeoutMs) {
+  // 拉取 JSON 同时记录下载字节数（用于展示“轻量更新只下载了 xx KB”）
+  function fetchJSONMeta(url, timeoutMs) {
+    timeoutMs = timeoutMs || 8000;
+    return new Promise(function (resolve, reject) {
+      var done = false, ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      var timer = setTimeout(function () {
+        if (done) return; done = true;
+        if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+        reject(new Error('请求超时 ' + Math.round(timeoutMs / 1000) + ' 秒'));
+      }, timeoutMs);
+      var opts = { cache: 'no-store' };
+      if (ctrl) opts.signal = ctrl.signal;
+      fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now(), opts).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      }).then(function (txt) {
+        if (done) return; done = true; clearTimeout(timer);
+        var data; try { data = JSON.parse(txt); } catch (e) { reject(new Error('返回内容不是 JSON')); return; }
+        var bytes = txt.length;
+        try { if (typeof TextEncoder !== 'undefined') bytes = new TextEncoder().encode(txt).length; } catch (e2) {}
+        resolve({ data: data, bytes: bytes });
+      }).catch(function (e) {
+        if (done) return; done = true; clearTimeout(timer);
+        reject(new Error(e && e.name === 'AbortError' ? '请求超时' : (e && e.message || String(e))));
+      });
+    });
+  }
+  // 依次尝试多个更新源（raw 优先，失败自动切 jsDelivr 镜像），避免单一源被网络卡住；onTry 用于实时显示正在连接哪个源
+  function fetchFromSources(relPath, timeoutMs, onTry) {
     var i = 0, errs = [];
     function next() {
       if (i >= UPDATE_SOURCES.length) return Promise.reject(new Error(errs.join('；') || '全部更新源不可用'));
       var src = UPDATE_SOURCES[i++];
-      return fetchJSON(src.base + relPath, timeoutMs).then(function (data) {
-        return { data: data, source: src.name, base: src.base };
+      if (typeof onTry === 'function') { try { onTry(src.name, i); } catch (e0) {} }
+      return fetchJSONMeta(src.base + relPath, timeoutMs).then(function (r) {
+        return { data: r.data, bytes: r.bytes, source: src.name, base: src.base };
       }).catch(function (e) {
         errs.push(src.name + ' ' + (e.message || e));
         return next();
@@ -298,94 +327,229 @@
     ];
   }
 
-  /* ======================= 热更新 ======================= */
-  function patchRelPath(v) {
-    var u = String(v.patch_url || '');
-    var idx = u.indexOf('/static/');
-    if (idx >= 0) return u.slice(idx + 8);
-    return 'patches/patch_v' + v.data_version + '.json';
+  /* ======================= 热更新（应用更新提醒 + 轻量更新） ======================= */
+  function patchRelPath(ver) { return 'patches/patch_v' + ver + '.json'; }
+  function relPatchPath(v, ver) {
+    if (+ver === (+v.data_version || 0) && v.patch_url) {
+      var u = String(v.patch_url || '');
+      var idx = u.indexOf('/static/');
+      if (idx >= 0) return u.slice(idx + 8);
+    }
+    return patchRelPath(ver);
   }
-  function checkUpdate(manual) {
-    if (state.checking) return Promise.resolve();
-    state.checking = true;
-    state.dataNote = false;
-    if (manual) { state.updateError = ''; state.dataError = ''; }
-    if (state.tab === 'mine') refreshUpdateBox();
-    var dataUpdated = false;
-    return fetchFromSources('version.json', manual ? 8000 : 6500).then(function (res) {
-      var v = res.data || {};
-      state.remote = v; state.lastCheck = Date.now(); state.lastCheckOk = true;
-      state.updateSource = res.source; state.updateError = '';
-      var p = Promise.resolve();
-      if ((+v.data_version || 1) > state.dataVersion) {
-        p = applyPatch(v).then(function (n) {
-          dataUpdated = true; state.dataNote = true; state.dataError = ''; state.lastPatchCount = n || 0;
-        }).catch(function (e) {
-          state.dataError = '动作库补丁更新失败：' + (e.message || e);
-        });
-      }
-      return p.then(function () {
-        state.update = (v.app_version && cmpVer(v.app_version, state.appVersion) > 0) ? v : null;
-        state.checking = false;
-        refreshDemoIndex(false);
-        refreshTopBadges(); if (state.tab === 'mine') render(); else refreshUpdateBox();
-        if (manual) {
-          if (dataUpdated) toast('动作库已热更新到 v' + state.dataVersion + '（' + state.exercises.length + ' 个动作）' + (state.update ? ' · 发现新版 App v' + state.update.app_version : ''), 2800);
-          else if (state.dataError) toast(state.dataError + '，已自动尝试全部 ' + UPDATE_SOURCES.length + ' 个源', 3400);
-          else if (state.update) toast('发现新版本 App v' + state.update.app_version);
-          else toast('已是最新版本（App v' + state.appVersion + ' · 动作库 v' + state.dataVersion + ' · ' + state.exercises.length + ' 个动作）', 2600);
+  function fmtSize(n) {
+    n = +n || 0;
+    if (n < 1024) return Math.round(n) + ' B';
+    if (n < 1048576) return (Math.round(n / 1024 * 10) / 10) + ' KB';
+    return (n / 1048576).toFixed(1) + ' MB';
+  }
+  function updateLogRead() { try { return JSON.parse(localStorage.getItem(LS.upd) || '[]') || []; } catch (e) { return []; } }
+  function updateLogPush(rec) { var a = updateLogRead(); a.unshift(rec); if (a.length > 12) a.length = 12; try { localStorage.setItem(LS.upd, JSON.stringify(a)); } catch (e) {} }
+  function updateLogHTML() {
+    var a = updateLogRead();
+    if (!a.length) return '';
+    return '<div class="ulog"><div class="ulog-h">最近更新记录（自动保存）</div>' + a.slice(0, 4).map(function (r) {
+      return '<div class="ulog-row"><span class="ulog-t">' + fmtCheckTime(r.ts) + '</span><div class="ulog-m"><b>' + esc(r.title) + '</b><span>' + esc(r.detail) + '</span></div></div>';
+    }).join('') + '</div>';
+  }
+  function demoNameOf(id) { var ex = exOf(id); return ex ? ex.name : id; }
+  // 轻量补丁：从本机 dataVersion 逐级叠加到远端 data_version（v1→v2→v3…每级只下一个十几 KB 的增量补丁），不重装 App
+  function applyPatchesTo(v, lw) {
+    var target = +v.data_version || state.dataVersion;
+    if (target <= state.dataVersion) return Promise.resolve();
+    function step(nv) {
+      if (nv > target) return Promise.resolve();
+      return fetchFromSources(relPatchPath(v, nv), 14000, function (name, n) {
+        state.checkStage = '正在下载轻量补丁 v' + nv + '（' + name + ' 第 ' + n + '/' + UPDATE_SOURCES.length + ' 个源）…';
+        refreshCheckUI();
+      }).then(function (res) {
+        var p = res.data || {};
+        lw.bytes += res.bytes || 0; lw.patchBytes = (lw.patchBytes || 0) + (res.bytes || 0);
+        var ex = state.exercises.slice();
+        if (p.exercises_delete && p.exercises_delete.length) {
+          ex = ex.filter(function (e) { if (p.exercises_delete.indexOf(e.id) >= 0) { lw.exDeleted++; return false; } return true; });
         }
+        (p.exercises_upsert || []).forEach(function (item) {
+          var i = -1; for (var k = 0; k < ex.length; k++) if (ex[k].id === item.id) { i = k; break; }
+          if (i >= 0) { if (JSON.stringify(ex[i]) !== JSON.stringify(item)) { ex[i] = item; lw.exUpdated++; } }
+          else { ex.push(item); lw.exAdded++; }
+        });
+        state.exercises = ex;
+        if (p.plans_delete && p.plans_delete.length) state.plans = state.plans.filter(function (pl) { return p.plans_delete.indexOf(pl.id) < 0; });
+        if (p.plans_upsert && p.plans_upsert.length) {
+          var savedIds = [];
+          try { savedIds = JSON.parse(localStorage.getItem('fss_deleted_plans_v1') || '[]'); } catch (e0) {}
+          p.plans_upsert.forEach(function (pl) {
+            var i = -1; for (var k = 0; k < state.plans.length; k++) if (state.plans[k].id === pl.id) { i = k; break; }
+            if (i >= 0) { if (state.plans[i].builtin && JSON.stringify(state.plans[i]) !== JSON.stringify(pl)) state.plans[i] = pl; }
+            else if (savedIds.indexOf(pl.id) < 0) { state.plans.push(pl); lw.plansAdded++; }
+          });
+        }
+        state.dataVersion = nv; lw.toDv = nv; saveEx(); savePlans(); refreshTopBadges();
+        state.checkStage = '轻量补丁 v' + nv + ' 已合并（' + fmtSize(res.bytes || 0) + '），继续检查…';
+        refreshCheckUI();
+        return step(nv + 1);
+      }).catch(function (e) { throw new Error('轻量补丁 v' + nv + ' 下载失败：' + (e.message || e)); });
+    }
+    return step(state.dataVersion + 1);
+  }
+  // mode: 'auto' 每次启动/回到前台自动检查 | 'manual' 用户点「检查更新」
+  function checkUpdate(mode) {
+    if (mode === true) mode = 'manual';
+    if (!mode) mode = 'auto';
+    if (state.checking) return state.checkPromise || Promise.resolve();
+    var manual = mode === 'manual';
+    state.checking = true; state.checkStage = '正在连接 GitHub raw（第 1/' + UPDATE_SOURCES.length + ' 个源）…';
+    state.dataNote = false; state.lwInfo = null; state.lastCheckBytes = 0; state.lastCheckMs = 0;
+    if (manual) { state.updateError = ''; state.dataError = ''; }
+    refreshCheckUI();
+    var prevDv = state.dataVersion;
+    var lw = { fromDv: prevDv, toDv: prevDv, exAdded: 0, exUpdated: 0, exDeleted: 0, plansAdded: 0, patchBytes: 0, bytes: 0, videosAdded: [], changed: false, summary: '', sizeText: '' };
+    var t0 = Date.now();
+    var p = fetchFromSources('version.json', manual ? 8000 : 6500, function (name, n) {
+      state.checkStage = '正在连接 ' + name + '（第 ' + n + '/' + UPDATE_SOURCES.length + ' 个源）…';
+      refreshCheckUI();
+    }).then(function (res) {
+      var v = res.data || {};
+      if (!v.app_version && !(+v.data_version)) throw new Error('返回内容不是有效的版本信息');
+      state.remote = v; state.lastCheck = Date.now(); state.lastCheckOk = true;
+      state.updateSource = res.source; state.updateError = ''; state.lastCheckBytes = res.bytes || 0; state.lastCheckMs = Date.now() - t0;
+      lw.bytes += res.bytes || 0;
+      return applyPatchesTo(v, lw).catch(function (e) {
+        state.dataError = '动作库补丁更新失败：' + (e.message || e);
+      }).then(function () { return refreshDemoIndex(false); }).then(function (added) {
+        lw.videosAdded = added || [];
+        lw.changed = (lw.exAdded + lw.exUpdated + lw.exDeleted + lw.plansAdded + lw.videosAdded.length) > 0;
+        if (lw.changed) {
+          var parts = [];
+          if (lw.toDv > lw.fromDv) {
+            var sub = [];
+            if (lw.exAdded) sub.push('新增 ' + lw.exAdded + ' 个动作');
+            if (lw.exUpdated) sub.push('更新 ' + lw.exUpdated + ' 个动作');
+            if (lw.exDeleted) sub.push('删除 ' + lw.exDeleted + ' 个动作');
+            parts.push('动作库 v' + lw.fromDv + ' → v' + lw.toDv + (sub.length ? '：' + sub.join('、') : ''));
+          }
+          if (lw.plansAdded) parts.push('新增 ' + lw.plansAdded + ' 套训练计划');
+          if (lw.videosAdded.length) parts.push('新增 ' + lw.videosAdded.length + ' 个 AI 示范视频（' + lw.videosAdded.map(demoNameOf).join('、') + '）');
+          lw.summary = parts.join('；');
+          lw.sizeText = lw.patchBytes ? ('约 ' + fmtSize(lw.patchBytes)) : fmtSize(lw.bytes);
+          state.dataNote = true; state.lwInfo = lw; state.lastPatchCount = lw.exAdded + lw.exUpdated;
+          updateLogPush({ ts: Date.now(), type: 'data', title: '轻量更新（不用重装 App）', detail: lw.summary + '，只下载了 ' + lw.sizeText + '（来源 ' + res.source + '）' });
+        }
+        state.update = (v.app_version && cmpVer(v.app_version, state.appVersion) > 0) ? v : null;
+        if (state.update) updateLogPush({ ts: Date.now(), type: 'app', title: '发现新版本 v' + state.update.app_version, detail: '启动 App 自动检查发现，点“立即更新”下载安装包（' + fmtSize(state.update.apk_size || 0) + '）' });
+        state.checking = false; state.checkStage = '';
+        refreshCheckUI(); refreshTopBadges();
+        if (!P.active && (state.tab === 'home' || state.tab === 'mine')) render();
+        if (manual) {
+          if (state.dataError) toast(state.dataError + '（已尝试全部 ' + UPDATE_SOURCES.length + ' 个源）', 3400);
+          else if (lw.changed) toast('轻量更新完成：' + lw.summary + '，只下载了 ' + lw.sizeText, 3200);
+          else if (state.update) toast('发现新版本 App v' + state.update.app_version + '，正在展示更新内容', 2800);
+          else toast('已是最新版本：App v' + state.appVersion + ' · 动作库 v' + state.dataVersion + '（' + state.exercises.length + ' 个动作 · ' + demoCount() + ' 个示范视频）', 3000);
+        }
+        maybePromptUpdate(manual);
       });
     }).catch(function (e) {
-      state.checking = false; state.lastCheck = Date.now(); state.lastCheckOk = false;
-      state.updateError = '更新源都连不上：' + (e.message || e);
-      if (manual) toast('检查更新失败：网络连不上 GitHub / CDN，稍后再试', 3400);
-      if (state.tab === 'mine') render(); else refreshUpdateBox();
+      state.checking = false; state.checkStage = '';
+      state.lastCheck = Date.now(); state.lastCheckOk = false;
+      state.updateError = '更新源都连不上：' + (e && e.message || e);
+      refreshCheckUI();
+      if (manual) toast('检查更新失败：' + (e && e.message || e) + '（已尝试全部 ' + UPDATE_SOURCES.length + ' 个源）', 3600);
+      if (!P.active && state.tab === 'mine') render();
     });
+    state.checkPromise = p;
+    return p;
   }
-  function applyPatch(v) {
-    return fetchFromSources(patchRelPath(v), 14000).then(function (res) {
-      var p = res.data || {};
-      var ex = state.exercises.filter(function (e) { return (p.exercises_delete || []).indexOf(e.id) < 0; });
-      var ups = p.exercises_upsert || [];
-      ups.forEach(function (item) {
-        var i = -1; for (var k = 0; k < ex.length; k++) if (ex[k].id === item.id) { i = k; break; }
-        if (i >= 0) ex[i] = item; else ex.push(item);
-      });
-      state.exercises = ex; state.dataVersion = +v.data_version || state.dataVersion; saveEx();
-      if (p.plans_delete && p.plans_delete.length) {
-        state.plans = state.plans.filter(function (pl) { return p.plans_delete.indexOf(pl.id) < 0; });
-      }
-      if (p.plans_upsert && p.plans_upsert.length) {
-        var savedIds = [];
-        try { savedIds = JSON.parse(localStorage.getItem('fss_deleted_plans_v1') || '[]'); } catch (e0) {}
-        p.plans_upsert.forEach(function (pl) {
-          var i = -1; for (var k = 0; k < state.plans.length; k++) if (state.plans[k].id === pl.id) { i = k; break; }
-          if (i >= 0) { if (state.plans[i].builtin) state.plans[i] = pl; } else if (savedIds.indexOf(pl.id) < 0) state.plans.push(pl);
-        });
-        savePlans();
-      }
-      if (res.source !== UPDATE_SOURCES[0].name) state.updateSource = res.source;
-      refreshTopBadges();
-      if (state.tab === 'home' || state.tab === 'sport') render();
-      return ups.length;
-    });
+  // 弹出更新提醒：有新版本 App → 每次启动都弹窗并列出更新内容；只有轻量更新 → 弹窗列出本次轻量更新内容
+  function maybePromptUpdate(manual) {
+    if (state.update) {
+      var key = 'app:' + state.update.app_version;
+      if (manual || state.promptedKey !== key) { state.promptedKey = key; openUpdateModal('app'); }
+      return;
+    }
+    if (state.lwInfo && state.lwInfo.changed) {
+      var k2 = 'data:' + state.lwInfo.summary;
+      if (manual || state.promptedKey !== k2) { state.promptedKey = k2; openUpdateModal('data'); }
+    }
+  }
+  function changelogHTML(txt) {
+    var lines = String(txt || '常规更新').split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!lines.length) return '<div class="ul-log-li"><i></i><span>常规更新</span></div>';
+    return lines.map(function (ln) {
+      var t = ln.replace(/^[·•\-*]\s*/, '');
+      var head = t.match(/^([^：:]{1,16})[：:]\s*(.+)$/);
+      var body = head ? ('<b>' + esc(head[1]) + '</b>：' + esc(head[2])) : esc(t);
+      return '<div class="ul-log-li"><i></i><span>' + body + '</span></div>';
+    }).join('');
+  }
+  function appUpdateModalHTML() {
+    var v = state.update || {}, ins = state.install;
+    var ver = esc(v.app_version || '');
+    var html = '<button class="upd-x" data-act="close-upd" aria-label="关闭">✕</button>';
+    html += '<div class="upd-ic"><svg viewBox="0 0 24 24"><path d="M12 4v10M8 10l4 4 4-4M5 19h14"/></svg></div>';
+    html += '<div class="upd-title">发现新版本 v' + ver + '</div>';
+    html += '<div class="upd-sub">当前 v' + esc(state.appVersion) + (v.apk_size ? ' · 安装包 ' + (v.apk_size / 1048576).toFixed(1) + ' MB' : '') + ' · 来自 GitHub Release</div>';
+    if (ins && ins.status === 'downloading') {
+      return html + '<div class="upd-prog"><div class="upd-prog-t">正在下载 v' + ver + '… <b class="num">' + ins.pct + '%</b></div><div class="progress"><i style="width:' + ins.pct + '%"></i></div><div class="upd-note">下载完成后自动校验 SHA-256 并调起系统安装器</div></div>';
+    }
+    if (ins && ins.status === 'permission') {
+      return html + '<div class="upd-prog"><div class="upd-prog-t">需要允许“安装未知应用”</div><div class="upd-note">安装包已下载并校验完成。请在系统设置里为本应用打开“允许安装未知应用”，返回后点下面按钮继续。</div></div><div class="upd-btns"><button class="btn primary lg" data-act="install">继续安装</button></div>';
+    }
+    if (ins && ins.status === 'installing') {
+      return html + '<div class="upd-prog"><div class="upd-prog-t">正在调起系统安装器…</div><div class="upd-note">如果没有弹出安装界面，请回到桌面通知栏点击下载完成的 APK。</div></div><div class="upd-btns"><button class="btn ghost lg" data-act="close-upd">关闭</button></div>';
+    }
+    if (ins && ins.status === 'error') {
+      return html + '<div class="upd-prog"><div class="upd-prog-t" style="color:var(--danger)">更新失败</div><div class="upd-note">' + esc(ins.msg || '未知错误') + '</div></div><div class="upd-btns"><button class="btn primary lg" data-act="install">重试</button><button class="btn ghost lg" data-act="close-upd">稍后再说</button></div>';
+    }
+    html += '<div class="upd-log-h">更新内容</div><div class="ul-log">' + changelogHTML(v.changelog) + '</div>';
+    html += '<div class="upd-btns"><button class="btn primary lg" data-act="install">立即更新（下载并安装）</button><button class="btn ghost lg" data-act="close-upd">稍后再说</button></div>';
+    html += '<div class="upd-note">下载后自动校验 SHA-256；安装包来自 GitHub Release，训练记录和设置不受影响</div>';
+    return html;
+  }
+  function dataUpdateModalHTML() {
+    var lw = state.lwInfo || {}, rows = [];
+    if (lw.toDv > lw.fromDv) {
+      var sub = [];
+      if (lw.exAdded) sub.push('新增 ' + lw.exAdded + ' 个动作');
+      if (lw.exUpdated) sub.push('更新 ' + lw.exUpdated + ' 个动作');
+      if (lw.exDeleted) sub.push('删除 ' + lw.exDeleted + ' 个动作');
+      rows.push(['动作库 v' + lw.fromDv + ' → v' + lw.toDv, sub.join('，') || '数据已更新']);
+    }
+    if (lw.plansAdded) rows.push(['训练计划', '新增 ' + lw.plansAdded + ' 套内置计划']);
+    if (lw.videosAdded && lw.videosAdded.length) rows.push(['AI 示范视频', '新增 ' + lw.videosAdded.length + ' 个：' + lw.videosAdded.map(demoNameOf).join('、')]);
+    var html = '<button class="upd-x" data-act="close-upd" aria-label="关闭">✕</button>';
+    html += '<div class="upd-ic ok"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>';
+    html += '<div class="upd-title">已自动完成轻量更新</div>';
+    html += '<div class="upd-sub">不用重装 App，只下载了 ' + esc(lw.sizeText || fmtSize(lw.bytes)) + ' 的增量内容</div>';
+    html += '<div class="upd-rows">' + rows.map(function (r) { return '<div class="upd-row"><b>' + esc(r[0]) + '</b><span>' + esc(r[1]) + '</span></div>'; }).join('') + '</div>';
+    html += '<div class="upd-note">当前：App v' + esc(state.appVersion) + ' · 动作库 v' + esc(state.dataVersion) + '（' + state.exercises.length + ' 个动作）· ' + demoCount() + ' 个 AI 示范视频</div>';
+    html += '<div class="upd-btns"><button class="btn primary lg" data-act="close-upd">知道了</button></div>';
+    return html;
+  }
+  function openUpdateModal(kind) { state.updateModal = kind; refreshUpdateModal(); }
+  function closeUpdateModal() { state.updateModal = null; var m = $('#upd-modal'); if (m) m.classList.add('hidden'); }
+  function refreshUpdateModal() {
+    var m = $('#upd-modal'), b = $('#upd-dialog-body');
+    if (!m || !b) return;
+    if (!state.updateModal) { m.classList.add('hidden'); return; }
+    b.innerHTML = state.updateModal === 'app' ? appUpdateModalHTML() : dataUpdateModalHTML();
+    m.classList.remove('hidden');
   }
   function startInstall() {
     var v = state.update; if (!v) return;
     if (state.install && state.install.status === 'permission') { Bridge.installPending(); return; }
     state.install = { status: 'downloading', pct: 0 };
-    refreshUpdateBox();
+    refreshUpdateBox(); refreshUpdateModal();
     var name = v.apk_name || ('fit-self-v' + v.app_version + '.apk');
     try { Bridge.downloadAndInstall(v.apk_url, v.apk_sha256 || '', name); }
-    catch (e) { state.install = { status: 'error', msg: String(e.message || e) }; refreshUpdateBox(); }
+    catch (e) { state.install = { status: 'error', msg: String(e.message || e) }; refreshUpdateBox(); refreshUpdateModal(); }
   }
   window.__updateEvent = function (ev) {
     if (!ev) return;
-    if (ev.type === 'progress') { state.install = { status: 'downloading', pct: ev.pct }; refreshUpdateBox(); }
-    else if (ev.type === 'error') { state.install = { status: 'error', msg: ev.msg || '未知错误' }; refreshUpdateBox(); toast('更新失败：' + (ev.msg || '未知错误'), 3000); }
-    else if (ev.type === 'need_permission') { state.install = { status: 'permission' }; refreshUpdateBox(); toast('请允许“安装未知应用”，返回后点“继续安装”', 3600); }
-    else if (ev.type === 'installing') { state.install = { status: 'installing' }; refreshUpdateBox(); }
+    if (ev.type === 'progress') { state.install = { status: 'downloading', pct: ev.pct }; refreshUpdateBox(); refreshUpdateModal(); }
+    else if (ev.type === 'error') { state.install = { status: 'error', msg: ev.msg || '未知错误' }; refreshUpdateBox(); refreshUpdateModal(); toast('更新失败：' + (ev.msg || '未知错误'), 3000); }
+    else if (ev.type === 'need_permission') { state.install = { status: 'permission' }; refreshUpdateBox(); refreshUpdateModal(); toast('请允许“安装未知应用”，返回后点“继续安装”', 3600); }
+    else if (ev.type === 'installing') { state.install = { status: 'installing' }; refreshUpdateBox(); refreshUpdateModal(); }
     else if (ev.type === 'saved') { /* 下载并校验完成，等待系统安装器 */ }
     else if (ev.type === 'permission') {
       if (ev.status && typeof ev.status === 'object') state.perms = ev.status; else refreshPermsState();
@@ -405,6 +569,12 @@
     if (tb) { var old = tb.querySelector('.dot'); if (old) old.remove(); if (state.update) { var d = document.createElement('i'); d.className = 'dot'; tb.appendChild(d); } }
   }
   function refreshUpdateBox() { var b = $('#update-box'); if (b) b.innerHTML = updateBoxHTML(); }
+  // 点「检查更新」后立即刷新按钮状态 + 更新框里的实时阶段文字，保证每次点击都有可见反应
+  function refreshCheckUI() {
+    var btn = $('#btn-check-update');
+    if (btn) { btn.disabled = !!state.checking; btn.textContent = state.checking ? '检查中…' : '检查更新'; }
+    refreshUpdateBox();
+  }
 
   /* ======================= 渲染：路由 ======================= */
   var ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>';
@@ -464,10 +634,11 @@
     var html = '<div class="page-head hero"><div><div class="ph-hi">' + esc(hi) + '</div><div class="ph-date">' + (now.getMonth() + 1) + '月' + now.getDate() + '日 · 星期' + '日一二三四五六'[now.getDay()] + '</div></div>' +
       '<button class="avatar" data-act="go-tab" data-id="mine">' + esc((s.nickname || '自健').slice(0, 1)) + '</button></div>';
     if (state.update) {
-      html += '<div class="banner" data-act="goto-settings"><span>发现新版本 v' + esc(state.update.app_version) + '，支持应用内一键更新</span><button class="btn primary sm" data-act="install">更新</button></div>';
+      var cl1 = String(state.update.changelog || '').split(/\n/)[0].replace(/^[·•\-*]\s*/, '');
+      html += '<div class="banner upd" data-act="open-upd" data-id="app"><span><b>发现新版本 v' + esc(state.update.app_version) + '</b>' + (cl1 ? '：' + esc(cl1.slice(0, 28)) + (cl1.length > 28 ? '…' : '') : '') + '</span><button class="btn primary sm" data-act="open-upd" data-id="app">查看更新内容</button></div>';
     }
     if (state.dataNote) {
-      html += '<div class="banner data"><span>动作库已热更新到 v' + esc(state.dataVersion) + '，共 ' + state.exercises.length + ' 个动作</span></div>';
+      html += '<div class="banner data" data-act="open-upd" data-id="data"><span>已自动轻量更新' + (state.lwInfo ? '：' + esc(state.lwInfo.summary) + '（只下载了 ' + esc(state.lwInfo.sizeText) + '）' : '：动作库 v' + esc(state.dataVersion) + '，共 ' + state.exercises.length + ' 个动作') + '</span><button class="btn ghost sm" data-act="open-upd" data-id="data">详情</button></div>';
     }
     html += ringsHTML(st);
     refreshSteps();
@@ -640,17 +811,10 @@
   function fmtCheckTime(t) { var d = new Date(t); return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
   function updateBoxHTML() {
     var ins = state.install, v = state.update;
-    if (!ins && !v) {
-      if (state.checking) {
-        return '<div class="ub-title">正在检查更新…</div><div class="muted">正在尝试 GitHub raw / jsDelivr 等 ' + UPDATE_SOURCES.length + ' 个更新源，每个最多等 6–8 秒</div><div class="dim" style="font-size:11.5px;margin-top:4px">当前 App v' + esc(state.appVersion) + ' · 动作库 v' + esc(state.dataVersion) + '（' + state.exercises.length + ' 个动作）</div>';
-      }
-      if (state.updateError) {
-        return '<div class="ub-title" style="color:var(--danger)">上次检查失败</div><div class="muted">' + esc(state.updateError) + '</div>' + (state.lastCheck ? '<div class="dim" style="font-size:11.5px;margin-top:4px">上次检查：' + fmtCheckTime(state.lastCheck) + ' · 当前 App v' + esc(state.appVersion) + ' · 动作库 v' + esc(state.dataVersion) + '（' + state.exercises.length + ' 个动作）</div>' : '');
-      }
-      if (!state.lastCheck) {
-        return '<div class="ub-title">等待检查更新</div><div class="muted">App v' + esc(state.appVersion) + ' · 动作库 v' + esc(state.dataVersion) + '（' + state.exercises.length + ' 个动作）</div>';
-      }
-      return '<div class="ub-title" style="color:var(--ok)">✓ 已是最新版本</div><div class="muted">App v' + esc(state.appVersion) + ' · 动作库 v' + esc(state.dataVersion) + '（' + state.exercises.length + ' 个动作）</div>' + (state.dataError ? '<div class="dim" style="font-size:11.5px;margin-top:4px;color:var(--danger)">' + esc(state.dataError) + '</div>' : '') + '<div class="dim" style="font-size:11.5px;margin-top:4px">上次检查：' + fmtCheckTime(state.lastCheck) + (state.updateSource ? ' · 更新源：' + esc(state.updateSource) : '') + '</div>';
+    var nowLw = (state.lwInfo && state.lwInfo.changed && !state.checking)
+      ? '<div class="lw-now"><b>✅ 本次已轻量更新</b><span>' + esc(state.lwInfo.summary) + '，只下载了 ' + esc(state.lwInfo.sizeText) + '，不用重装 App</span></div>' : '';
+    if (state.checking) {
+      return nowLw + '<div class="ub-title">正在检查更新…</div><div class="muted">' + esc(state.checkStage || '正在连接更新源…') + '</div><div class="dim" style="font-size:11.5px;margin-top:4px">依次尝试 GitHub raw / jsDelivr 等 ' + UPDATE_SOURCES.length + ' 个更新源，每个最多等 6–8 秒；发现新版会弹出更新内容</div><div class="dim" style="font-size:11.5px;margin-top:2px">当前 App v' + esc(state.appVersion) + ' · 动作库 v' + esc(state.dataVersion) + '（' + state.exercises.length + ' 个动作）</div>';
     }
     if (ins && ins.status === 'downloading') {
       return '<div class="ub-title">正在下载 v' + esc(v.app_version) + '…</div><div class="progress"><i style="width:' + ins.pct + '%"></i></div><div class="muted num">' + ins.pct + '% · 下载完成后自动调起系统安装，请点“安装”</div>';
@@ -664,11 +828,21 @@
     if (ins && ins.status === 'error') {
       return '<div class="ub-title" style="color:var(--danger)">更新失败</div><div class="muted" style="margin-bottom:8px">' + esc(ins.msg) + '</div><button class="btn primary sm" data-act="install">重试</button>';
     }
-    return '<div class="ub-title">发现新版本 v' + esc(v.app_version) + '</div>' +
-      '<div class="muted">当前 v' + esc(state.appVersion) + (v.apk_size ? ' · 安装包 ' + (v.apk_size / 1048576).toFixed(1) + ' MB' : '') + '</div>' +
-      '<div class="ub-log">' + esc(v.changelog || '常规更新') + '</div>' +
-      '<button class="btn primary" data-act="install" style="width:100%">立即更新（下载并安装）</button>' +
-      '<div class="dim" style="font-size:11px;margin-top:6px">下载后自动校验 SHA-256；安装包来自 GitHub Release，数据不受影响</div>';
+    if (v) {
+      return nowLw + '<div class="ub-title">发现新版本 v' + esc(v.app_version) + '</div>' +
+        '<div class="muted">当前 v' + esc(state.appVersion) + (v.apk_size ? ' · 安装包 ' + (v.apk_size / 1048576).toFixed(1) + ' MB' : '') + '</div>' +
+        '<div class="ul-log">' + changelogHTML(v.changelog) + '</div>' +
+        '<button class="btn primary" data-act="install" style="width:100%">立即更新（下载并安装）</button>' +
+        '<div class="dim" style="font-size:11px;margin-top:6px">下载后自动校验 SHA-256；安装包来自 GitHub Release，数据不受影响</div>' + updateLogHTML();
+    }
+    if (state.updateError) {
+      return '<div class="ub-title" style="color:var(--danger)">上次检查失败</div><div class="muted">' + esc(state.updateError) + '</div>' + (state.lastCheck ? '<div class="dim" style="font-size:11.5px;margin-top:4px">上次检查：' + fmtCheckTime(state.lastCheck) + ' · 当前 App v' + esc(state.appVersion) + ' · 动作库 v' + esc(state.dataVersion) + '（' + state.exercises.length + ' 个动作）</div>' : '') + updateLogHTML();
+    }
+    if (!state.lastCheck) {
+      return '<div class="ub-title">等待检查更新</div><div class="muted">App v' + esc(state.appVersion) + ' · 动作库 v' + esc(state.dataVersion) + '（' + state.exercises.length + ' 个动作）</div>';
+    }
+    return nowLw + '<div class="ub-title" style="color:var(--ok)">✓ 已是最新版本</div><div class="muted">App v' + esc(state.appVersion) + ' · 动作库 v' + esc(state.dataVersion) + '（' + state.exercises.length + ' 个动作）· AI 示范视频 ' + demoCount() + ' 个</div>' + (state.dataError ? '<div class="dim" style="font-size:11.5px;margin-top:4px;color:var(--danger)">' + esc(state.dataError) + '</div>' : '') +
+      '<div class="dim" style="font-size:11.5px;margin-top:4px">上次检查：' + fmtCheckTime(state.lastCheck) + (state.updateSource ? ' · 更新源：' + esc(state.updateSource) : '') + (state.lastCheckMs ? ' · 耗时 ' + (state.lastCheckMs < 1000 ? state.lastCheckMs + ' 毫秒' : (state.lastCheckMs / 1000).toFixed(1) + ' 秒') : '') + (state.lastCheckBytes ? ' · 版本信息 ' + fmtSize(state.lastCheckBytes) : '') + '</div>' + updateLogHTML();
   }
   function pageMine() {
     var s = state.settings, st = computeStats(), medals = computeMedals(st);
@@ -737,9 +911,9 @@
     html += '<div class="kv"><span>AI 真人示范视频</span><b>已上线 ' + demoCount() + ' 个动作 · 本机已缓存 ' + Object.keys(demoUrls).length + ' 个</b></div>';
     html += '<div class="kv"><span>开源动作（free-exercise-db）</span><b>' + state.exercises.filter(function (e) { return e.source === 'free-exercise-db'; }).length + ' 个</b></div>';
     html += '<div class="kv"><span>抖音教学链接（仅元信息）</span><b>' + state.exercises.filter(function (e) { return e.douyin; }).length + ' 个</b></div>';
-    html += '<div class="set-row" style="padding-top:12px"><div class="sr-main"><div class="sr-title">检查更新</div><div class="sr-desc">动作库热更新：只下增量补丁，不重装 App；自动切换 GitHub raw / jsDelivr 镜像，失败会显示原因</div></div><button class="btn primary sm" data-act="check-update"' + (state.checking ? ' disabled' : '') + '>' + (state.checking ? '检查中…' : '检查更新') + '</button></div>';
+    html += '<div class="set-row" style="padding-top:12px"><div class="sr-main"><div class="sr-title">检查更新</div><div class="sr-desc">每次启动 App 自动检查：发现新版 App 会弹窗列出更新内容，可一键下载安装；动作库、训练计划、AI 示范视频走「轻量更新」，只下十几 KB 的增量内容，不用重装。手动点下面按钮也会立即显示进度和结果</div></div><button class="btn primary sm" id="btn-check-update" data-act="check-update"' + (state.checking ? ' disabled' : '') + '>' + (state.checking ? '检查中…' : '检查更新') + '</button></div>';
     html += '<div class="update-box" id="update-box">' + updateBoxHTML() + '</div>';
-    html += '<div class="dim" style="font-size:11.5px;line-height:1.6;padding:8px 0 6px">更新源（按顺序自动尝试）：GitHub raw → jsDelivr CDN → jsDelivr Fastly → jsDelivr Gcore<br>APK 下载：GitHub Release 直链<br>每个源最多等 6–8 秒；全部失败会显示「上次检查失败」和原因，不会再说“已是最新”。</div>';
+    html += '<div class="dim" style="font-size:11.5px;line-height:1.6;padding:8px 0 6px">更新源（按顺序自动尝试）：GitHub raw → jsDelivr CDN → jsDelivr Fastly → jsDelivr Gcore<br>APK 下载：GitHub Release 直链<br>轻量更新：轻量补丁（动作库 / 训练计划）+ AI 示范视频索引与视频按需下载，都不重装 App<br>每个源最多等 6–8 秒；全部失败会显示「上次检查失败」和原因，不会再说“已是最新”。</div>';
     html += '</div></div>';
 
     html += '<div class="set-block"><h3>关于</h3><div class="card set-card"><div style="padding:12px 0;font-size:13px;line-height:1.7;color:var(--muted)">自健 FitSelf 是个人自用的运动健康工具（界面仿华为运动健康）：动作数据来自开源 free-exercise-db，抖音仅保存标题和原视频链接、不下载视频，点击跳转抖音观看；训练记录、体重和设置只保存在本机，不上传任何服务器。消耗千卡为按 MET × 体重 × 时长的估算值，仅供参考。<br><br>配乐与节拍全部由手机实时合成，无版权素材，断网也能用。动作示意图来自开源 free-exercise-db，训练封面为内置图片，全部打包在 App 内，离线可见。</div></div></div>';
@@ -891,8 +1065,10 @@
     });
   }
   function refreshDemoIndex(manual) {
-    if (state.demoRefreshing) return Promise.resolve(false);
+    if (state.demoRefreshing) return Promise.resolve([]);
     state.demoRefreshing = true;
+    var had = {};
+    Object.keys(demoIndex.videos || {}).forEach(function (k) { had[k] = 1; });
     return fetchFromSources('videos/index.json', manual ? 8000 : 6000).then(function (res) {
       state.demoRefreshing = false;
       var prev = JSON.stringify(demoIndex.videos);
@@ -901,11 +1077,11 @@
       try { if (got) localStorage.setItem(DEMO_LS, JSON.stringify({ version: demoIndex.version, videos: demoIndex.videos })); } catch (e) {}
       if (now !== prev) {
         if (state.sheet && state.sheet.type === 'ex') renderExSheet(state.sheet.id);
-        if (state.tab === 'mine') render();
-        return true;
+        if (state.tab === 'mine' && !P.active && !state.checking) render();
+        return Object.keys(demoIndex.videos).filter(function (k) { return !had[k]; });
       }
-      return false;
-    }).catch(function () { state.demoRefreshing = false; return false; });
+      return [];
+    }).catch(function () { state.demoRefreshing = false; return []; });
   }
   // 依次尝试全部更新源下载二进制（GitHub raw 优先，失败自动切 jsDelivr 镜像），带超时
   function fetchBlobFromSources(relPath, timeoutMs) {
@@ -1798,7 +1974,9 @@
       case 'preview': if (state.previewing) stopPreview(); else startPreview(); break;
       case 'pick-music': $('#music-file').click(); break;
       case 'remove-music': idbDel('bgm'); state.settings.musicName = ''; state.settings.musicSize = 0; if (state.settings.style === 'local') state.settings.style = 'plan'; saveSettings(); initLocalAudio(); toast('已移除本地音乐'); render(); break;
-      case 'check-update': checkUpdate(true); break;
+      case 'check-update': checkUpdate('manual'); break;
+      case 'close-upd': closeUpdateModal(); break;
+      case 'open-upd': openUpdateModal(id === 'data' ? 'data' : 'app'); break;
       case 'ai-speak': { var aiEx = exOf(id); if (aiEx) speakCoach(coachSpeakText(aiEx)); break; }
       // v2.5.0 AI 真人示范视频
       case 'vd-chap': {
@@ -1900,6 +2078,7 @@
 
   /* 安卓返回键：由原生调用，返回 true 表示页面已处理 */
   window.__onBack = function () {
+    if (state.updateModal) { closeUpdateModal(); return true; }
     if (!$('#sheet').classList.contains('hidden')) { closeSheet(); return true; }
     if (P.active) { if (P.finished) closePlayer(); else { P.confirmEnd = true; renderPlayer(); } return true; }
     if (state.previewing) { stopPreview(); return true; }
@@ -1933,7 +2112,9 @@
       refreshPermsState(); refreshSteps();
       render();
       loadDemoIndex();
-      setTimeout(function () { checkUpdate(false); }, 800);
+      state.promptedKey = '';
+      // v2.6.0：每次启动（登录）自动检查更新；发现新版立刻弹窗列出更新内容，轻量更新也弹窗说明
+      setTimeout(function () { checkUpdate('auto'); }, 250);
     }).catch(function (e) {
       $('#page').innerHTML = '<div class="empty"><b>数据加载失败</b>' + esc(e && e.message || e) + '</div>';
     });
@@ -1943,7 +2124,7 @@
       refreshPermsState(); refreshSteps();
       if (!P.active && (state.tab === 'mine' || state.tab === 'home')) render();
       if (state.tab === 'sport' && state.sportSeg === 'outdoor') renderOutdoor();
-      if (Date.now() - state.lastCheck > 30 * 60 * 1000 && !P.active) checkUpdate(false);
+      if (Date.now() - state.lastCheck > 30 * 60 * 1000 && !P.active) checkUpdate('auto');
     });
   }
   boot();
