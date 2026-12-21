@@ -61,7 +61,7 @@
   (function () {
     var fb = {
       getVersionName: function () { return APP_VERSION_FALLBACK; }, getVersionCode: function () { return 10; },
-      getLiteInfo: function () { return '{"supported":false,"nativeVersion":"' + APP_VERSION_FALLBACK + '","nativeCode":10,"nativeBaseline":0,"active":false}'; },
+      getLiteInfo: function () { return '{"supported":false,"nativeBaseline":0,"active":false}'; },
       downloadAppLite: function () { toast('请在手机 App 内使用轻量更新'); }, reloadApp: function () { location.reload(); },
       openUrl: function (u) { window.open(u, '_blank'); }, vibrate: function () {},
       setKeepScreenOn: function () {}, downloadAndInstall: function () { toast('请在手机 App 内使用一键更新'); },

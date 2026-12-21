@@ -1,7 +1,8 @@
 # 自健 FitSelf
 
-个人自用的安卓健身 App（v2.6.0 界面仿华为运动健康）：**首页今日三环 + 今日步数 + AI 跟练 + 运动（训练计划 / 动作库 / 户外跑）+ 数据（周统计 / 12 周热力图 / 体重 / 勋章）+ 我的（资料 / 权限与传感器 / 设置 / 一键更新）**，内置实时合成运动音乐与节拍、热更新。
+个人自用的安卓健身 App（v2.7.0 界面仿华为运动健康）：**首页今日三环 + 今日步数 + AI 跟练 + 运动（训练计划 / 动作库 / 户外跑）+ 数据（周统计 / 12 周热力图 / 体重 / 勋章）+ 我的（资料 / 权限与传感器 / 设置 / 一键更新）**，内置实时合成运动音乐与节拍、热更新。
 
+**v2.7.0 新增 App 整包轻量更新**：手机端每次检查到新版，不管当前落后多少个版本，都直接对照线上最新版，只下载「最新版对应的累计轻量包」（相对安卓原生壳基线只含变更/新增的网页资源，一般几十 KB），校验清单、大小、SHA-256 和逐文件哈希后自动应用并重启，不再每次下载 4 MB 完整 APK；改了原生壳或条件不满足时才回退下载最新完整安装包。**v2.7.0 本身新增了原生热加载通道，需要安装一次完整 APK；从 2.7.0 起后续网页/功能更新都走轻量更新。**
 **v2.6.0 新增 AI 跟练**：首页「AI 跟练」入口或计划/动作详情一键开始，教练小健全程带练——AI 真人示范视频（有视频的动作自动播放）或 AI 卡通教练动画，动作要领字幕轮播 + 语音插播（准备阶段讲要领、训练中随次数轮换新要领并播报「注意要领」、第 2 组起语音提醒组数、休息时预告下一组要领），按节拍自动跟拍计数（即使关了普通跟拍计数，AI 跟练也强制开启），配乐节奏同步。
 纯原生安卓壳（WebView + 离线网页资源），APK 约 3.7 MB（含 214 张动作示意图 + 8 张计划封面），不依赖任何商业服务，断网可练。
 
@@ -31,20 +32,26 @@
 | 单实例 | `launchMode="singleInstance"`，不会多开 |
 | 亮屏与震动 | 训练页自动 `FLAG_KEEP_SCREEN_ON`；开始 / 完成一组 / 结束震动提示 |
 
-## 更新机制（两套分开）
+## 更新机制（数据补丁 + App 整包轻量更新 + 完整包兜底）
 
 `static/version.json` 是唯一更新清单：
 
 ```json
 {
-  "app_version": "2.6.0",
-  "version_code": 9,
+  "app_version": "2.7.0",
+  "version_code": 10,
   "data_version": 3,
-  "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v2.6.0/fit-self-v2.6.0.apk",
-  "apk_name": "fit-self-v2.6.0.apk",
+  "apk_url": "https://github.com/zfdtyjx/fit-self-app/releases/download/v2.7.0/fit-self-v2.7.0.apk",
+  "apk_name": "fit-self-v2.7.0.apk",
   "apk_sha256": "…",
   "apk_size": 123456,
   "patch_url": "https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/patches/patch_v3.json",
+  "lite": {
+    "enabled": true, "version": "2.7.0", "version_code": 10,
+    "native_code": 10, "min_native_code": 10, "base_content": "2.7.0",
+    "url": "https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/updates/fit-self-lite-v2.7.0.zip",
+    "size": 365, "sha256": "…", "files": []
+  },
   "changelog": "更新日志"
 }
 ```
@@ -59,9 +66,13 @@
    - 示范视频放仓库 `static/videos/<动作 id>.mp4`（H.264 High / yuv420p / 无音轨 / faststart / 1080×1920），封面 `static/videos/posters/<动作 id>.jpg`，在 `static/videos/index.json` 的 `videos` 里登记 `src / poster / dur / size / sha256 / chapters[{t,label,tip}]`（动作 id 与 `data/exercises.json` 一致）。
    - App 每次启动和每次检查更新时读取 `static/videos/index.json`（同样 raw → jsDelivr 多源回退），与内置 `data/demos.json`、本机缓存索引合并；**发现新增视频会算作一次轻量更新，弹出“已自动完成轻量更新”并列出新增的动作名**，首页也显示横幅；旧版 App 不用升级。
    - 首次打开某动作详情时按需下载视频（约 1.7 MB/条，存 IndexedDB `demo:<动作 id>`），之后离线直接播。
-3. **App 更新（页面 / 逻辑 / 版本升级）**
-   - `app_version` 比当前高 → **每次打开 App 自动弹窗**「发现新版本 vX.Y.Z」，列出完整更新内容和安装包大小，可点「立即更新」或「稍后再说」；首页顶部同时出现更新横幅（含更新内容摘要 + 「查看更新内容」），“我的”页头和底栏也带红点/“有新版本”标记。
-   - 点“立即更新”由原生下载 GitHub Release 的 APK → 计算 SHA-256 与 `version.json` 比对 → 写入系统下载目录 → 调起系统安装器（首次需允许“安装未知应用”）；下载进度在弹窗和设置页同步显示。
+3. **App 整包轻量更新（v2.7.0 起；页面 / 逻辑 / 版本升级不再每次下完整 APK）**
+   - **直达最新版**：客户端只读线上最新 `version.json`，只下载 `lite.url` 指向的「最新版累计轻量包」；哪怕手机停在 2.7.0 而线上已经 2.8.5，也只下一次 `fit-self-lite-v2.8.5.zip`，绝不逐级下载中间版本的包。
+   - **累计轻量包怎么来**：CI 构建前运行 `scripts/gen_lite.py`。原生壳源码（`app/src/**`、`app/res/**`、去掉版本号的 `AndroidManifest.xml`）没变时，包内是「相对最近原生基线所有新增/修改的 `app/assets/www` 文件」；产物写 `static/updates/fit-self-lite-v<ver>.zip`，并把 `lite` 清单写进 `static/version.json`。只保留当前版 + 上一版轻量 zip。
+   - **严格校验（任一不满足就回退完整包）**：`lite.version` 必须等于 `app_version`；客户端原生壳基线 `nativeBaseline` 必须等于 `lite.native_code` 且 ≥ `min_native_code`；当前内容版本 ≥ `lite.base_content`；原生下载后校验包大小、整包 SHA-256，解压后再按 `lite_manifest.json` 校验每个文件的路径/大小/SHA-256；全部通过才原子切换 `filesDir/hot/active.json` 并重启加载。
+   - **改了原生壳**：`gen_lite.py` 检测到原生源码哈希变化 → 要求 `MainActivity.java` 的 `LITE_NATIVE_BASELINE` 等于 `version_code`（否则构建失败），把当前版本立为新基线；该版本用户需装一次完整 APK，之后该基线下的更新继续走轻量包。
+   - **界面反馈**：启动自动弹窗显示「发现新版本 vX（轻量更新约 xx KB，不用下载 x MB 安装包）」；下载中显示百分比 → 已校验正在解压 → 已应用正在重启；失败显示真实原因，可「重试」或「下载完整包」。设置页和更新记录标注「vX（轻量更新，安装包 vY）」。`nativeVersion` / `nativeCode` 始终来自原生壳，`appVersion` 为已应用的轻量内容版本。
+   - **完整包兜底**：旧版本 App（如 v2.6.0 及以前，原生壳没有轻量加载通道）、原生壳基线不匹配、轻量包缺失/校验失败时，仍走原流程下载 GitHub Release 最新 APK → 计算 SHA-256 与 `version.json` 比对 → 调起系统安装器。
    - 签名密钥固定（`app/keystore/fitself.jks`，仓库内以 `fitself.jks.b64` 备份），后续版本可直接覆盖安装。
 
 ## 目录结构
@@ -71,7 +82,7 @@ fit-self-app/
 ├── app/
 │   ├── AndroidManifest.xml
 │   ├── res/                         # 图标、主题、字符串
-│   ├── src/com/zd/fitself/MainActivity.java   # 原生壳：资源拦截、文件选择、震动、亮屏、APK 下载校验安装
+│   ├── src/com/zd/fitself/MainActivity.java   # 原生壳：资源拦截（优先热更目录）、轻量包下载解压校验、APK 下载校验安装
 │   ├── keystore/fitself.jks.b64     # 自用签名密钥（base64）
 │   └── assets/www/                  # 全部界面（离线）
 │       ├── index.html  style.css  app.js  rhythm.js
@@ -89,10 +100,14 @@ fit-self-app/
 │   ├── extra_v2.py                  # 数据补丁 v2 的 20 个新增动作
 │   ├── extra_v3.py                  # 数据补丁 v3 动作基线（沿用 20 个，v3 新增在计划）
 │   ├── extra_plans_v3.py            # 数据补丁 v3 新增的 2 套训练计划
-│   └── gen_patch.py                 # 新旧库对比，生成增量补丁并更新 version.json
+│   ├── gen_patch.py                 # 新旧库对比，生成增量补丁并更新 version.json
+│   └── gen_lite.py                  # v2.7.0 生成 App 整包累计轻量包 + lite 清单（按原生壳基线判定）
 ├── static/
-│   ├── version.json                 # 更新清单
-│   ├── patches/patch_v3.json        # 增量补丁（由 Actions 生成并提交）
+│   ├── version.json                 # 更新清单（含 lite 字段）
+│   ├── patches/patch_v3.json        # 数据增量补丁（由 Actions 生成并提交）
+│   ├── updates/                     # v2.7.0 App 整包轻量更新（由 gen_lite.py 生成并提交）
+│   │   ├── base_manifest.json       # 原生壳基线指纹 + 基线 www 文件哈希
+│   │   └── fit-self-lite-v2.7.0.zip # 最新版累计轻量包（只留当前版 + 上一版）
 │   └── videos/                      # v2.5.0 AI 真人示范视频（不进 APK，按需下载）
 │       ├── index.json               # 示范视频索引（动作 id → 文件 / 封面 / 分解章节时间点）
 │       ├── Bodyweight_Squat.mp4     # 徒手深蹲 1080×1920 8 秒（seedance_2.0_fast 720p 生成 → 超分）
@@ -105,7 +120,8 @@ fit-self-app/
 ├── tests/video_demo_test.py         # v2.5.0 AI 真人示范视频（加载/镜像回退/IndexedDB 缓存/离线回放/章节/慢放/兜底/播放器/窄屏）自动化测试
 ├── tests/update_notify_test.py      # v2.6.0 启动自动弹窗提醒新版+更新内容 / 检查更新即时反馈 / 轻量更新跨级补丁与弹窗记录 自动化测试
 ├── tests/ai_follow_test.py          # v2.6.0 AI 跟练（首页入口/选课/计划与动作详情按钮/示范舞台/要领轮播+语音插播/强制跟拍计数/休息预告/总结/窄屏）自动化测试
-└── .github/workflows/release.yml    # 推送 main → 生成数据 → 构建签名 APK → 发布 Release → 回写校验信息
+├── tests/app_lite_update_test.py    # v2.7.0 App 整包轻量更新（轻量包识别/只下 KB 增量/进度/自动重启/失败重试与完整包回退/已更新版本显示/直达最新/窄屏）自动化测试
+└── .github/workflows/release.yml    # 推送 main → 生成数据与轻量包 → 构建签名 APK → 发布 Release → 回写校验信息
 ```
 
 ## 维护流程
@@ -115,10 +131,10 @@ fit-self-app/
 2. 把 `static/version.json` 的 `data_version` 改成 `4`
 3. 推送 main → Actions 重新生成 `static/patches/patch_v4.json` 并提交 → 手机端下次启动自动合并
 
-**更新 App（低频）**
-1. 改 `app/assets/www/*` 或原生 Java；同步把 `static/version.json` 的 `app_version` 加一（如 `1.1.0`）、`version_code` 加一、更新 `changelog`
-2. 推送 main → Actions 构建并覆盖上传 Release `v1.1.0` 的 APK，回写 `apk_url / apk_sha256 / apk_size`
-3. 手机端“检查更新”→“立即更新”→ 校验 → 系统安装
+**更新 App（v2.7.0 起分两种情况）**
+1. **只改网页资源 / 功能逻辑（`app/assets/www/*`，不动原生壳）**：把 `static/version.json` 的 `app_version` 加一、`version_code` 加一、更新 `changelog` → 推送 main → Actions 运行 `scripts/gen_lite.py` 生成**相对原生基线的累计轻量包**并随 Release 一起提交 `static/updates` 与 `version.json` → 手机上不管落后多少版，下次打开 App 自动发现并只下载最新这一份轻量包，应用后重启即可（也仍会构建并存档同版完整 APK 作为兜底）。
+2. **改了安卓原生壳（`MainActivity.java` / `AndroidManifest.xml` / `res` 等）**：把 `MainActivity.java` 的 `LITE_NATIVE_BASELINE` 改成新的 `version_code`（`gen_lite.py` 会校验，不一致会构建失败），并把 `version_code` 递增 → 推送 main → Actions 重新生成完整 APK 和新基线；老原生壳用户本次回退下载最新完整 APK，装好这一版后后续网页更新继续走轻量包。
+3. 注意：`gen_lite.py` 在 CI 中紧跟 `crawl_open.py` / `gen_patch.py` 之后运行，保证基线清单与真正打进 APK 的资源一致；本地改完网页资源可先跑 `python3 scripts/gen_lite.py` 自检包大小和文件列表。
 
 **本地构建 / 自检**
 ```bash
@@ -133,8 +149,9 @@ python3 tests/permission_outdoor_test.py  # 权限/步数/通知/户外跑
 python3 tests/tempo_test.py          # 训练节奏与跟拍计数速度
 python3 tests/cadence_test.py        # 步频自动配乐
 python3 tests/video_demo_test.py     # v2.5.0 AI 真人示范视频
-python3 tests/update_notify_test.py  # v2.6.0 更新提醒弹窗 + 轻量更新
+python3 tests/update_notify_test.py  # v2.6.0 更新提醒弹窗 + 数据轻量更新
 python3 tests/ai_follow_test.py     # v2.6.0 AI 跟练
+python3 tests/app_lite_update_test.py  # v2.7.0 App 整包轻量更新
 ```
 
 **新增一个 AI 示范视频**

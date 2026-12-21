@@ -11,6 +11,8 @@ WWW = os.path.join(ROOT, "app/assets/www")
 PORT = 8772
 VER = pathlib.Path(os.path.join(ROOT, "static/version.json")).read_text(encoding="utf-8")
 VERJ = json.loads(VER)
+APP_VER = VERJ["app_version"]
+NEW_APK = "fit-self-v%s.apk" % APP_VER
 PATCH2 = pathlib.Path(os.path.join(ROOT, "static/patches/patch_v2.json")).read_text(encoding="utf-8")
 PATCH3 = pathlib.Path(os.path.join(ROOT, "static/patches/patch_v3.json")).read_text(encoding="utf-8")
 INDEX_TXT = pathlib.Path(os.path.join(ROOT, "static/videos/index.json")).read_text(encoding="utf-8")
@@ -78,7 +80,7 @@ try:
         browser = p.chromium.launch(executable_path="/usr/local/bin/chromium",
             args=["--no-sandbox", "--autoplay-policy=no-user-gesture-required", "--disable-dev-shm-usage"])
 
-        print("[1] 每次启动（登录）自动弹窗：发现新版本 v2.6.0 + 列出更新内容")
+        print("[1] 每次启动（登录）自动弹窗：发现新版本 v%s + 列出更新内容" % APP_VER)
         state = {"ver": VER_NO_DATA_UPDATE}
         ctx, page = new_ctx(browser, "2.5.0", 8, base_route(state))
         page.goto(f"http://127.0.0.1:{PORT}/index.html")
@@ -86,24 +88,25 @@ try:
         dlg = page.locator("#upd-modal .upd-dialog")
         dtxt = dlg.inner_text()
         check("启动后自动弹出更新弹窗", page.locator("#upd-modal").is_visible())
-        check("弹窗标题为 发现新版本 v2.6.0", "发现新版本 v2.6.0" in dlg.locator(".upd-title").inner_text(), dlg.locator(".upd-title").inner_text())
+        check("弹窗标题为 发现新版本 v%s" % APP_VER, ("发现新版本 v" + APP_VER) in dlg.locator(".upd-title").inner_text(), dlg.locator(".upd-title").inner_text())
         check("弹窗写明当前版本与安装包大小", ("当前 v2.5.0" in dtxt) and ("MB" in dtxt or "来自 GitHub Release" in dtxt), dtxt.replace("\n", " ")[:120])
         cl_lines = [l for l in VERJ["changelog"].split("\n") if l.strip()]
         check("弹窗逐条列出更新内容（条数与 changelog 一致）", dlg.locator(".ul-log-li").count() == len(cl_lines), [dlg.locator(".ul-log-li").count(), len(cl_lines)])
         check("更新内容含关键说明（自动弹窗 / 轻量更新 / 修复）", all(k in dtxt for k in ["每次打开 App", "轻量更新", "逐级叠加轻量补丁"]))
         check("有「立即更新」和「稍后再说」两个按钮", dlg.locator('.upd-btns [data-act="install"]').count() == 1 and dlg.locator('.upd-btns [data-act="close-upd"]').count() == 1 and "稍后再说" in dlg.locator('.upd-btns').inner_text(), dlg.locator('.upd-btns').inner_text().replace("\n"," "))
+        check("旧版无轻量更新通道时回退完整安装包按钮", "立即更新" in dlg.locator('.upd-btns [data-act="install"]').inner_text(), dlg.locator('.upd-btns [data-act="install"]').inner_text().strip())
         check("更新内容为多行排版（不是一坨纯文本）", dlg.locator(".ul-log-li").count() >= 5)
         page.screenshot(path=os.path.join(ROOT, "tests/shot_upd_modal_app.png"))
         # 首页横幅 + 顶部/底栏提示
         dlg.locator('.upd-x').click()
         time.sleep(0.25)
         check("点稍后再说关闭弹窗", not page.locator("#upd-modal").is_visible())
-        check("首页顶部有更新横幅（含版本和更新内容摘要）", page.locator(".banner.upd").count() == 1 and ("发现新版本 v2.6.0" in page.locator(".banner.upd").inner_text()) and ("查看更新内容" in page.locator(".banner.upd").inner_text()), page.locator(".banner.upd").inner_text().replace("\n", " ") if page.locator(".banner.upd").count() else "")
+        check("首页顶部有更新横幅（含版本和更新内容摘要）", page.locator(".banner.upd").count() == 1 and (("发现新版本 v" + APP_VER) in page.locator(".banner.upd").inner_text()) and ("查看更新内容" in page.locator(".banner.upd").inner_text()), page.locator(".banner.upd").inner_text().replace("\n", " ") if page.locator(".banner.upd").count() else "")
         check("页头数据徽标提示 有新版本", "有新版本" in page.locator("#top-data").inner_text(), page.locator("#top-data").inner_text())
         check("底栏「我的」有红点", page.locator('#tabbar button[data-tab="mine"] .dot').count() == 1)
         page.click(".banner.upd")
         time.sleep(0.25)
-        check("点首页横幅「查看更新内容」再次打开弹窗", page.locator("#upd-modal").is_visible() and "发现新版本 v2.6.0" in page.locator("#upd-modal .upd-title").inner_text())
+        check("点首页横幅「查看更新内容」再次打开弹窗", page.locator("#upd-modal").is_visible() and (("发现新版本 v" + APP_VER) in page.locator("#upd-modal .upd-title").inner_text()))
 
         print("[2] 立即更新：原生下载参数 + 进度 + 失败重试 + 未知应用权限")
         dlg = page.locator("#upd-modal .upd-dialog")
@@ -111,11 +114,11 @@ try:
         time.sleep(0.2)
         ins = page.evaluate("window.__spy.installs")
         check("点立即更新调用原生下载（GitHub Release 直链 + APK 文件名 + SHA256）",
-              len(ins) == 1 and ins[0][0].endswith("/v2.6.0/fit-self-v2.6.0.apk") and ins[0][2] == "fit-self-v2.6.0.apk" and isinstance(ins[0][1], str), ins)
+              len(ins) == 1 and ins[0][0].endswith("/v%s/%s" % (APP_VER, NEW_APK)) and ins[0][2] == NEW_APK and isinstance(ins[0][1], str), ins)
         page.evaluate("window.__updateEvent({type:'progress', pct:42})")
         time.sleep(0.15)
         t = page.locator("#upd-modal .upd-dialog").inner_text()
-        check("下载进度实时显示在弹窗（正在下载 v2.6.0… 42%）", "正在下载 v2.6.0" in t and "42%" in t, t.replace("\n", " ")[:80])
+        check("下载进度实时显示在弹窗（正在下载 v%s… 42%%）" % APP_VER, ("正在下载 v" + APP_VER) in t and "42%" in t, t.replace("\n", " ")[:80])
         page.screenshot(path=os.path.join(ROOT, "tests/shot_upd_modal_download.png"))
         page.evaluate("window.__updateEvent({type:'error', msg:'网络断了'})")
         time.sleep(0.15)
@@ -135,7 +138,7 @@ try:
         print("[3] 每次启动都会提醒（关掉后重新打开 App 仍弹窗）")
         page.reload()
         page.wait_for_selector("#upd-modal:not(.hidden) .upd-dialog", timeout=8000)
-        check("重新打开 App 再次弹出更新提醒", "发现新版本 v2.6.0" in page.locator("#upd-modal .upd-title").inner_text())
+        check("重新打开 App 再次弹出更新提醒", ("发现新版本 v" + APP_VER) in page.locator("#upd-modal .upd-title").inner_text())
         ctx.close()
 
         print("[4] 点「检查更新」立即有反应：按钮变检查中 + 实时阶段 + 轻量更新跨级补丁弹窗")
