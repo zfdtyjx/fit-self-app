@@ -378,7 +378,7 @@
     return l;
   }
   function appVerLabel() {
-    return 'v' + state.appVersion + (state.liteActive ? '（轻量更新，安装包 ' + state.nativeVersion + '）' : '');
+    return 'v' + state.appVersion + (state.liteActive ? '（轻量更新，安装包 v' + state.nativeVersion + '）' : '');
   }
   function patchRelPath(ver) { return 'patches/patch_v' + ver + '.json'; }
   function relPatchPath(v, ver) {
@@ -575,7 +575,7 @@
     html += '<div class="upd-log-h">更新内容</div><div class="ul-log">' + changelogHTML(v.changelog) + '</div>';
     if (lite) {
       html += '<div class="upd-btns"><button class="btn primary lg" data-act="install">立即轻量更新（约 ' + fmtSize(lite.size || 0) + '）</button><button class="btn ghost lg" data-act="close-upd">稍后再说</button></div>';
-      html += '<div class="upd-note">只下载相对原生壳基线变更的文件，校验 SHA-256 和文件清单后自动应用并重启；训练记录和设置不受影响</div>';
+      html += '<div class="upd-note">只下载相对原生壳基线变更的文件，校验 SHA-256 和文件清单后自动应用并重启，不用重装 App；训练记录和设置不受影响</div>';
     } else {
       var why = (v.lite && v.lite.enabled !== false) ? '当前安装包不满足轻量更新条件（原生壳或基线版本不一致），本次下载最新完整安装包。' : '';
       html += '<div class="upd-btns"><button class="btn primary lg" data-act="install">立即更新（下载并安装）</button><button class="btn ghost lg" data-act="close-upd">稍后再说</button></div>';
