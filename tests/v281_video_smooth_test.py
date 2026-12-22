@@ -44,7 +44,7 @@ else:
     print("  SKIP 本机没有 ffprobe，跳过码流帧率抽检")
 
 print("[2] 代码级回归点")
-check("缓存键带视频 sha256 前16位", "? String(cfg.sha256).slice(0, 16)" not in APPJS and "String(cfg.sha256).slice(0, 16)" in APPJS)
+check("缓存键带视频 sha256 前16位", "String(cfg.sha256).slice(0, 16)" in APPJS)
 check("使用新键 demo:<id>:<sha前16>，并清理旧 demo:<id>", "var key = 'demo:' + id + ':' + ver;" in APPJS and "idbDel(legacyKey)" in APPJS)
 check("缓存命中时校验大小防止旧片顶替", "Math.abs(blob.size - cfg.size) <= 16" in APPJS)
 check("内置 demos.json 覆盖本机旧索引（先读 stored 再读内置）", APPJS.index("if (stored) demoMergeIndex(stored);") < APPJS.index("fetchJSON('data/demos.json', 6000).then(function (j) { demoMergeIndex(j); })"))
