@@ -1,19 +1,21 @@
 {
-  "base_version": "2.7.0",
-  "native_code": 10,
-  "created": "2026-12-21",
-  "native_hash": "f124376a6fb07893e5b5c8755bcdd24a4f5fb45f340dcc7a1923fdf50d2cda59",
+  "base_version": "2.8.0",
+  "native_code": 11,
+  "created": "2026-12-22",
+  "native_hash": "bd64e45137dabd4b5fe9ceca26ba2af861faaf54c63610200d8fcb1a4cc99ae5",
   "native": {
-    "src/com/zd/fitself/MainActivity.java": "f5c30ba1cb3309fa3fd81b0697c3ddcc9fb2b6d1272ba1c122cacbdd5cae83b2",
+    "src/com/zd/fitself/SitReminderReceiver.java": "b1fd03cc4e20f88092b647b4cc0b0446c0bb65103094244e01e7fee2fffdf3ee",
+    "src/com/zd/fitself/BootReceiver.java": "4dbcf39a36d66c974b6d3195f8c58258302b1d7067e13c254d31e75db38fdfc3",
+    "src/com/zd/fitself/MainActivity.java": "f46bc2afb8f7d8fdae84fd4233bfe4ace367c2070a34827c2c169f0902fb48cf",
     "res/values/strings.xml": "f40b6cc5f4fa234d9f81713c16f46757a7a60502165fabf08431eb96c60b01ac",
     "res/values/colors.xml": "7b63e2abd396385e283ed9c215154bebf77c6acefc2470e3584fae01cbd20e2c",
     "res/values/styles.xml": "ed420845ea624feee94634bf284fcbb7fa3b6d3119253665d41dccd40ffa4206",
-    "AndroidManifest.xml": "3f06eb63c9948b4afd7d4fcc2b7f10338dfd266efaddccfc1f7dcd35ee240f13"
+    "AndroidManifest.xml": "4b10aed0656828ae544941b1522c78da1a7078af09e4bf52ff819ca7667dd9f3"
   },
   "www": {
     "app.js": {
-      "size": 182391,
-      "sha256": "66ba47e65419c0e2b90a72c4ccd80ee795ebe991bbe87d12f5f8d68b69ca5af2"
+      "size": 195421,
+      "sha256": "6338aaf2c588f6e228473e95978b957f4413741ad2a8dcd1d22302c793a65a6a"
     },
     "data/demos.json": {
       "size": 1514,
@@ -917,15 +919,15 @@
     },
     "index.html": {
       "size": 2140,
-      "sha256": "36a93ec5ab0c45634cc01065e71794988f95889889ad09ca89abb5a2fba76f5d"
+      "sha256": "ae1e933a71b4eb5415f2fe0ba1a4ee84300396b6352a956275d00aa897efc5cd"
     },
     "rhythm.js": {
       "size": 22318,
       "sha256": "714a8798f03fee0df8bd86cf91db9b6dc8cd0c2e17d4a9f2f413691f3f3d8a74"
     },
     "style.css": {
-      "size": 56290,
-      "sha256": "434cbfe94f5d3075504b987059793ba7ecda865da467dd0785ca3c0c5878dff8"
+      "size": 63664,
+      "sha256": "0c080c3d680870f59796638365d101d80255e31e366022d53df9e0041a042278"
     }
   }
 }
