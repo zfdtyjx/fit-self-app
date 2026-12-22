@@ -16,6 +16,9 @@ INDEX = pathlib.Path(os.path.join(ROOT, "static/videos/index.json")).read_text(e
 VIDEO = os.path.join(ROOT, "static/videos/Bodyweight_Squat.mp4")
 POSTER = os.path.join(ROOT, "static/videos/posters/Bodyweight_Squat.jpg")
 DEMOS = pathlib.Path(os.path.join(ROOT, "app/assets/www/data/demos.json")).read_text(encoding="utf-8")
+VIDMETA = json.loads(INDEX)["videos"]["Bodyweight_Squat"]
+VID_W, VID_H = int(VIDMETA["w"]), int(VIDMETA["h"])
+CACHE_KEY = "demo:Bodyweight_Squat:" + str(VIDMETA["sha256"])[:16]
 srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1", "--directory", WWW],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)
@@ -116,24 +119,24 @@ try:
         check("视频从远端下载并生成本机 blob 地址", page.evaluate("document.getElementById('vd-el').src").startswith("blob:"))
         check("视频确实走了远端下载请求（1 次）", hits["video"] == 1, hits)
         info = page.evaluate("(function(){var v=document.getElementById('vd-el');return {w:v.videoWidth,h:v.videoHeight,dur:v.duration,paused:v.paused,st:document.getElementById('vd-state').textContent,rs:v.readyState};})()")
-        check("竖屏高清 1080×1920", info["w"] == 1080 and info["h"] == 1920, info)
-        check("时长约 8 秒", 7.8 <= info["dur"] <= 8.3, info["dur"])
+        check("竖屏 %d×%d（30fps 顺滑版）" % (VID_W, VID_H), info["w"] == VID_W and info["h"] == VID_H, info)
+        check("时长约 15.7 秒（往返无缝循环）", 15.3 <= info["dur"] <= 16.0, info["dur"])
         check("自动循环播放中（未暂停）", info["paused"] is False and info["rs"] >= 2, info)
         check("状态标签显示“已下载并缓存”", "已下载并缓存" in info["st"], info["st"])
         check("加载遮罩已隐藏", page.locator("#vd-loading").is_hidden() or not page.locator("#vd-loading").is_visible())
         # 已写入 IndexedDB
         in_idb = page.evaluate("""() => new Promise(function(res){
             var r = indexedDB.open('fitself_media', 1);
-            r.onsuccess = function(){ try { var tx = r.result.transaction('files','readonly'); var g = tx.objectStore('files').get('demo:Bodyweight_Squat'); g.onsuccess = function(){ res(!!g.result && g.result.size > 100000); }; g.onerror = function(){ res(false); }; } catch(e){ res(false); } };
+            r.onsuccess = function(){ try { var tx = r.result.transaction('files','readonly'); var g = tx.objectStore('files').get('demo:Bodyweight_Squat:' + 'SHA16'); g.onsuccess = function(){ res(!!g.result && g.result.size > 100000); }; g.onerror = function(){ res(false); }; } catch(e){ res(false); } };
             r.onerror = function(){ res(false); };
-        })""")
-        check("视频已写入 IndexedDB 缓存（demo:Bodyweight_Squat）", in_idb is True)
+        })""".replace("SHA16", VIDMETA["sha256"][:16]))
+        check("视频已写入 IndexedDB 缓存（demo:Bodyweight_Squat:sha前16位）", in_idb is True)
 
         print("[2] 分步章节：自动高亮 + 点击跳转 + 要点文字")
         chips = page.locator(".vd-chap")
         labels = [chips.nth(i).inner_text().replace("\n", "") for i in range(chips.count())]
         check("5 个分解步骤按钮", chips.count() == 5, labels)
-        check("步骤文字正确", ["准备姿势", "屈髋下蹲", "最低点停顿", "发力站起", "完整连贯 1 次"] == [l[1:] for l in labels], labels)
+        check("步骤文字正确", ["准备姿势", "屈髋下蹲", "最低点停顿", "发力站起", "完整连贯 1 次"] == [l[1:].split("（")[0] for l in labels], labels)
         check("初始高亮第 1 步", chips.nth(0).get_attribute("class").find("on") >= 0)
         # 播放进度自动高亮：等播放到 1.6s 以后应切到第 2 步
         page.wait_for_function("document.getElementById('vd-el').currentTime > 1.7", timeout=6000)
@@ -144,7 +147,7 @@ try:
         chips.nth(2).click()
         time.sleep(0.5)
         t3 = page.evaluate("document.getElementById('vd-el').currentTime")
-        check("点“最低点停顿”跳到 3.0s 附近", 3.0 <= t3 < 4.1, t3)
+        check("点“最低点停顿”跳到 3.9s 附近", 3.9 <= t3 < 4.9, t3)
         cur3 = page.evaluate("(function(){var c=document.querySelectorAll('.vd-chap');for(var i=0;i<c.length;i++)if(c[i].classList.contains('on'))return i;return -1;})()")
         check("高亮同步到第 3 步", cur3 == 2, cur3)
         check("要点文字切到“大腿约与地面平行”", "大腿约与地面平行" in page.locator("#vd-tip").inner_text(), page.locator("#vd-tip").inner_text())
@@ -208,7 +211,7 @@ try:
         open_squat(page)
         page.wait_for_selector('#vd-el[src^="blob:"]', timeout=8000)
         page.wait_for_function("document.getElementById('vd-el').readyState >= 1", timeout=8000)
-        check("断网重载后仍从本机缓存播放视频", page.evaluate("document.getElementById('vd-el').videoWidth") == 1080)
+        check("断网重载后仍从本机缓存播放视频", page.evaluate("document.getElementById('vd-el').videoWidth") == VID_W)
         check("状态标签显示“已缓存 · 离线可看”", "已缓存" in page.locator("#vd-state").inner_text(), page.locator("#vd-state").inner_text())
         check("整个过程没有再去请求远端视频文件", hits["video"] == 0, hits)
         page.wait_for_function("document.getElementById('vd-el').currentTime > 0.3", timeout=5000)
@@ -256,7 +259,7 @@ try:
         dismiss_upd(page)
         open_squat(page)
         page.wait_for_selector('#vd-el[src^="blob:"]', timeout=9000)
-        check("raw 被拦时通过 jsDelivr 下载成功", hits["video"] == 1 and page.evaluate("document.getElementById('vd-el').videoWidth") == 1080, hits)
+        check("raw 被拦时通过 jsDelivr 下载成功", hits["video"] == 1 and page.evaluate("document.getElementById('vd-el').videoWidth") == VID_W, hits)
         ctx.close()
 
         print("[9] 设置页：示范视频计数 + 开关（关闭后视频和矢量都不显示）")

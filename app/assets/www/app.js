@@ -10,7 +10,7 @@
     set: 'fss_settings_v1', last: 'fss_last_plan_v1', body: 'fss_body_v1', upd: 'fss_update_log_v1'
   };
   var BUNDLED_DATA_VERSION = 1;
-  var APP_VERSION_FALLBACK = '2.8.0';
+  var APP_VERSION_FALLBACK = '2.8.1';
   // 更新源：GitHub raw 优先；连不上时自动回退到 jsDelivr 镜像（安哥拉等网络访问 raw 不稳时用）
   var UPDATE_SOURCES = [
     { name: 'GitHub raw', base: 'https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/' },
@@ -61,7 +61,7 @@
   var Bridge = window.FitApp || {};
   (function () {
     var fb = {
-      getVersionName: function () { return APP_VERSION_FALLBACK; }, getVersionCode: function () { return 11; },
+      getVersionName: function () { return APP_VERSION_FALLBACK; }, getVersionCode: function () { return 12; },
       getLiteInfo: function () { return '{"supported":false,"nativeBaseline":0,"active":false}'; },
       downloadAppLite: function () { toast('请在手机 App 内使用轻量更新'); }, reloadApp: function () { location.reload(); },
       openUrl: function (u) { window.open(u, '_blank'); }, vibrate: function () {},
@@ -76,7 +76,7 @@
 
   var state = {
     exercises: [], plans: [], logs: [], body: [], settings: {}, dataVersion: BUNDLED_DATA_VERSION,
-    appVersion: APP_VERSION_FALLBACK, nativeVersion: APP_VERSION_FALLBACK, nativeCode: 11, nativeBaseline: 0,
+    appVersion: APP_VERSION_FALLBACK, nativeVersion: APP_VERSION_FALLBACK, nativeCode: 12, nativeBaseline: 0,
     liteActive: false, liteBase: APP_VERSION_FALLBACK, liteSize: 0,
     tab: 'home', sportSeg: 'plans', remote: null, update: null, updateLite: null, forceFull: false, checking: false, lastCheck: 0,
     install: null, dataNote: false, exFrame: 0, editing: null, sheet: null, pickerQ: '', logOpen: null,
@@ -1263,8 +1263,9 @@
   }
   // 启动时：先读内置 data/demos.json + 本机缓存索引，再异步拉远端 static/videos/index.json（以后新增视频只改仓库，旧版 App 也能直接用）
   function loadDemoIndex() {
+    try { var stored = JSON.parse(localStorage.getItem(DEMO_LS) || 'null'); if (stored) demoMergeIndex(stored); } catch (e) {}
+    // v2.8.1：内置清单优先于本机旧索引（否则旧缓存索引会盖掉修复后的视频清单）；远端索引最后再覆盖
     return fetchJSON('data/demos.json', 6000).then(function (j) { demoMergeIndex(j); }).catch(function () {}).then(function () {
-      try { var stored = JSON.parse(localStorage.getItem(DEMO_LS) || 'null'); if (stored) demoMergeIndex(stored); } catch (e) {}
       if (!demoBaseline) { demoBaseline = {}; Object.keys(demoIndex.videos || {}).forEach(function (k) { demoBaseline[k] = 1; }); }
       return refreshDemoIndex(false);
     });
@@ -1322,13 +1323,16 @@
     if (demoUrls[id]) return Promise.resolve(demoUrls[id]);
     if (demoLoading[id]) return demoLoading[id];
     var cfg = demoCfg(id); if (!cfg) return Promise.reject(new Error('该动作暂无 AI 示范视频'));
-    var key = 'demo:' + id;
+    // v2.8.1：缓存键带上视频清单里的 sha256，视频修复/替换后自动弃用旧缓存并重新下载，不会一直播旧卡顿片
+    var ver = cfg.sha256 ? String(cfg.sha256).slice(0, 16) : String(cfg.size || 'v1');
+    var key = 'demo:' + id + ':' + ver;
+    var legacyKey = 'demo:' + id;
     var p = idbGet(key).catch(function () { return null; }).then(function (blob) {
-      if (blob && blob.size > 1000) { demoFromCache[id] = true; return blob; }
+      if (blob && blob.size > 1000 && (!cfg.size || Math.abs(blob.size - cfg.size) <= 16)) { demoFromCache[id] = true; return blob; }
       if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('当前没有网络，本机也没缓存过这条示范视频');
       return fetchBlobFromSources(cfg.src, 60000).then(function (r) {
         demoFromCache[id] = false;
-        return idbPut(key, r.blob).catch(function () {}).then(function () { return r.blob; });
+        return idbPut(key, r.blob).catch(function () {}).then(function () { try { idbDel(legacyKey); } catch (e0) {} return r.blob; });
       });
     }).then(function (blob) {
       delete demoLoading[id]; delete demoErr[id];
@@ -1809,6 +1813,7 @@
     if (P.confirmEnd) html += '<div class="p-pause-mask"><div class="confirm-box"><p>结束本次训练？<br>已完成的 <b class="accent">' + P.setsDone + '</b> 组会保存到训练记录。</p><div class="row"><button class="btn ghost" data-act="cancel-end">继续训练</button><button class="btn danger" data-act="confirm-end">结束并保存</button></div></div></div>';
     html += '</div>';
     el.innerHTML = html;
+    P.lastBig = null; P.lastElapsedTxt = ''; P.lastPaint = 0; P.beatDots = -1;
     var pv = el.querySelector('.ai-video.compact video');
     if (pv) { var pr2 = pv.play(); if (pr2 && pr2.catch) pr2.catch(function () {}); }
     P.beatDots = -1;
@@ -1825,18 +1830,22 @@
       (P.logSaved ? '<div class="muted" style="font-size:12.5px;margin-bottom:14px">已写入训练记录 · 连续打卡别断</div>' : '<div class="muted" style="font-size:12.5px;margin-bottom:14px">没有完成任何一组，本次不计入记录</div>') +
       '<div style="display:flex;gap:9px;width:100%"><button class="btn ghost" style="flex:1" data-act="restart-plan">再来一次</button><button class="btn primary" style="flex:1" data-act="close-player">完成</button></div></div></div>';
   }
-  function setBigText(v) { var el = document.getElementById('p-big'); if (el) el.textContent = v; }
+  function setBigText(v) { var sv = String(v); if (P.lastBig === sv) return; P.lastBig = sv; var el = document.getElementById('p-big'); if (el && el.textContent !== sv) el.textContent = sv; }
   function updateElapsedUI() {
     var el = document.getElementById('p-elapsed'); if (!el) return;
     var ms = P.paused ? (P.pauseAt - P.startedPerf - P.pausedTotal) : (performance.now() - P.startedPerf - P.pausedTotal);
-    el.textContent = fmtClock(ms / 1000);
+    var txt = fmtClock(ms / 1000); if (P.lastElapsedTxt === txt) return; P.lastElapsedTxt = txt;
+    el.textContent = txt;
   }
   function playerLoop() {
     if (!P.active) return;
     P.rafId = requestAnimationFrame(playerLoop);
     if (P.finished) return;
-    updateElapsedUI();
     var now = performance.now();
+    // v2.8.1：界面刷新限到约 33fps 并跳过无变化的文字写入，把 GPU/主线程留给示范视频解码，避免大屏视频掉帧
+    if (now - (P.lastPaint || 0) < 30) return;
+    P.lastPaint = now;
+    updateElapsedUI();
     var ring = document.getElementById('p-ring');
     if (P.paused || P.confirmEnd) { if (ring) ring.style.setProperty('--beat', '0'); return; }
     // 节拍脉冲

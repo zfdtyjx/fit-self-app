@@ -1,17 +1,17 @@
 {
   "version": 1,
-  "updated": "2026-12-21",
+  "updated": "2026-12-22",
   "note": "AI 真人示范视频索引：key 为动作 id（与 data/exercises.json 一致）；src/poster 为相对 static/ 的路径，App 会按 GitHub raw → jsDelivr 多镜像下载并缓存到本机；chapters 为分解步骤章节（t 单位秒）",
   "videos": {
     "Bodyweight_Squat": {
       "src": "videos/Bodyweight_Squat.mp4",
       "poster": "videos/posters/Bodyweight_Squat.jpg",
-      "dur": 8.04,
-      "w": 1080,
-      "h": 1920,
-      "size": 1788223,
-      "sha256": "272074a42697de7212fbb8376de054f25e832576d63b66db6282b3a670c869ef",
-      "model": "seedance_2.0_fast 720p → 本地超分 1080×1920",
+      "dur": 15.666,
+      "w": 720,
+      "h": 1280,
+      "size": 2794113,
+      "sha256": "6af8e58cbe8c04e80382a50430a9fc4799b9c9ca039036c199c3a536a158818f",
+      "model": "seedance_2.0_fast 720p → 关键姿态运动插值 30fps 720×1280 → 往返无缝循环",
       "chapters": [
         {
           "t": 0.0,
@@ -24,19 +24,19 @@
           "tip": "臀部向后坐、屈膝下蹲，脚掌踩实，膝盖与脚尖同向"
         },
         {
-          "t": 3.0,
+          "t": 3.9,
           "label": "最低点停顿",
           "tip": "下蹲至大腿约与地面平行，脚跟不要离地"
         },
         {
-          "t": 4.1,
+          "t": 4.3,
           "label": "发力站起",
           "tip": "脚掌蹬地，臀腿发力伸膝，回到站姿"
         },
         {
           "t": 5.9,
-          "label": "完整连贯 1 次",
-          "tip": "正常节奏下蹲—最低点—站起，连贯完成（本片演示到最低点）"
+          "label": "完整连贯 1 次（后半段原速回放）",
+          "tip": "下蹲—最低点—站起连贯完成；8 秒后为原速回放到站姿，首尾无缝循环连播"
         }
       ]
     }

@@ -195,9 +195,9 @@ try:
         page.locator("#btn-check-update").scroll_into_view_if_needed()
         time.sleep(0.3)
         ub = page.locator("#update-box").inner_text()
-        check("更新框显示已是最新 + 轻量更新自安装包 v2.8.0", "已是最新版本" in ub and "轻量更新，安装包 v2.8.0" in ub, ub.replace("\n", " ")[:140])
+        check("更新框显示已是最新 + 轻量更新自安装包 v" + BASE_VER, "已是最新版本" in ub and ("轻量更新，安装包 v" + BASE_VER) in ub, ub.replace("\n", " ")[:140])
         mine = page.locator("#page").inner_text()
-        check("设置页 App 版本标明（轻量更新，安装包 v2.8.0）", "v2.9.0（轻量更新，安装包 v2.8.0）" in mine, [l for l in mine.split("\n") if "App 版本" in l][:1])
+        check("设置页 App 版本标明（轻量更新，安装包 v" + BASE_VER + "）", ("v2.9.0（轻量更新，安装包 v" + BASE_VER + "）") in mine, [l for l in mine.split("\n") if "App 版本" in l][:1])
         ctx.close()
 
         print("[5] 不管落后多少个版本：一律只拿线上最新版轻量包（不逐级下载旧版补丁）")
