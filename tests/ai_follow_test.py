@@ -2,8 +2,8 @@
 # 自健 FitSelf v2.6.0：AI 跟练 自动化测试
 # 覆盖：首页 AI 跟练入口 + 选课弹层 / 计划详情与动作详情「AI 跟练」按钮 /
 #       播放器 AI 跟练舞台（徽标、教练小健、要领气泡、矢量示范） /
-#       即使关闭普通“跟拍计数”，AI 跟练仍自动按节拍计数 / 要领随次数轮换 + 语音插播 /
-#       组间休息预告要领 / 第 2 组语音提醒 / 训练总结标注 AI 跟练完成 / 360px 无横向溢出
+#       即使关闭普通“跟拍计数”，AI 跟练仍自动按节拍计数 / v2.8.0 动作要领整组不轮换、不反复语音提醒 /
+#       AI 示范占大屏 + 呼吸方法提醒（吸/呼）/ 组间休息预告要领 / 第 2 组只报组数不重复念要领 / 训练总结 / 360px 无横向溢出
 import subprocess, time, sys, os, json, pathlib, copy
 from playwright.sync_api import sync_playwright
 
@@ -109,28 +109,35 @@ try:
         check("准备阶段显示示范舞台 + 动作要领气泡", stg.get_attribute("data-phase") == "prepare" and "准备" in page.locator("#player .af-b-label").inner_text() and len(page.locator("#player .af-b-text").inner_text().strip()) >= 6, [page.locator("#player .af-b-label").inner_text(), page.locator("#player .af-b-text").inner_text()[:30]])
         check("没有真人视频时用 AI 卡通教练动画示范", page.locator("#player .af-vec svg").count() == 1)
         sp = spoken(page)
-        check("准备阶段语音讲解动作名称 + 动作要领", any(("徒手深蹲" in t) and ("动作要领" in t) for t in sp), sp[:1])
+        check("准备阶段语音讲解动作名称 + 动作要领 + 呼吸方法", any(("徒手深蹲" in t) and ("动作要领" in t) and ("呼吸方法" in t) for t in sp), sp[:1])
         rl = page.locator("#player .p-rhythm").inner_text().replace("\n", " ")
         check("普通跟拍计数虽已关闭，AI 跟练仍自动「跟拍计数」", "跟拍计数" in rl and "AI 跟拍计数" in rl, rl[:80])
         check("组次说明写明训练节奏与每次用时（自动计数）", ("标准节奏" in page.locator("#player .p-set").inner_text()) and ("秒/次" in page.locator("#player .p-set").inner_text()), page.locator("#player .p-set").inner_text()[:70])
         page.screenshot(path=os.path.join(ROOT, "tests/shot_ai_follow_prepare.png"))
 
-        print("[4] 训练中：AI 跟拍自动计数 + 要领轮换 + 语音插播")
+        print("[4] 训练中：AI 跟拍自动计数 + 要领不频繁提醒 + 呼吸方法 + 大屏示范")
         first_cue = page.locator("#player .af-b-text").inner_text()
         page.click('#player [data-act="skip-rest"]')
         page.wait_for_selector('#player .af-stage[data-phase="work"]', timeout=4000)
-        check("进入训练中：舞台切到 work，气泡显示动作要领 1/N", "动作要领 1/" in page.locator("#player .af-b-label").inner_text(), page.locator("#player .af-b-label").inner_text())
+        check("进入训练中：舞台切到 work，气泡显示核心要领 1/N", "核心要领 1/" in page.locator("#player .af-b-label").inner_text(), page.locator("#player .af-b-label").inner_text())
         page.wait_for_function("() => +(document.getElementById('p-big')||{}).textContent >= 1", timeout=9000)
         check("不点任何按钮，节拍自动把次数计到 1 次以上", int(page.locator("#p-big").inner_text()) >= 1, page.locator("#p-big").inner_text())
-        page.wait_for_function("() => { var l = document.getElementById('af-b-label'); return l && l.textContent.indexOf('动作要领 2/') === 0; }", timeout=14000)
+        page.wait_for_function("() => +(document.getElementById('p-big')||{}).textContent >= 3", timeout=12000)
         lab2 = page.locator("#player .af-b-label").inner_text()
         txt2 = page.locator("#player .af-b-text").inner_text()
         dots_on = page.locator("#player .af-cue-dots i.on").count()
-        check("次数增加后动作要领自动轮换到第 2 条（字幕更新）", lab2.startswith("动作要领 2/") and txt2 != first_cue and len(txt2) >= 6, [lab2, txt2[:34]])
-        check("要领进度点高亮当前条目", dots_on == 1)
+        check("次数涨到 3 次以上后要领不再频繁轮换（仍是第 1 条核心要领）", lab2.startswith("核心要领 1/") and txt2 == first_cue and len(txt2) >= 6, [lab2, txt2[:34]])
+        check("要领进度点仍高亮第 1 条", dots_on == 1 and "on" in page.locator("#player .af-cue-dots i").first.get_attribute("class"))
         sp = spoken(page)
-        check("新要领出现时语音插播「注意要领」", any(t.startswith("注意要领：") and txt2[:8] in t for t in sp), [t[:30] for t in sp if t.startswith("注意要领")][:2])
+        check("训练中不再语音插播「注意要领」", not any(t.startswith("注意要领：") for t in sp), [t[:30] for t in sp if t.startswith("注意要领")][:2])
+        btxt = page.locator("#player .af-breath").inner_text().replace("\n", " ")
+        check("训练中显示呼吸方法（深蹲：下放吸气、起身呼气）", "呼吸" in btxt and "下放时吸气" in btxt and "起身发力时呼气" in btxt, btxt[:80])
+        bp = page.locator('#player .af-breath [data-breath-phase]')
+        check("呼吸有吸/呼节奏提示", bp.count() == 1 and bp.inner_text() in ("吸", "呼"), bp.inner_text() if bp.count() else "")
+        geo = page.evaluate("(function(){var st=document.querySelector('#player .af-stage').getBoundingClientRect();var md=document.querySelector('#player .af-media .ai-fig-box').getBoundingClientRect();return {sw:st.width, sh:st.height, mw:md.width, mh:md.height, vw:window.innerWidth};})()")
+        check("AI 示范占界面大幅（舞台整行宽、示范画面高度≥260px）", geo["sw"] >= geo["vw"] - 40 and geo["mw"] >= geo["vw"] - 56 and geo["mh"] >= 260, geo)
         check("训练中舞台显示第几组 + 跟拍计数", "1/3" in page.locator("#player .af-meta").inner_text() and "跟拍计数" in page.locator("#player .af-meta").inner_text(), page.locator("#player .af-meta").inner_text())
+        check("训练中有节奏器开关按钮", page.locator('#player [data-act="toggle-metronome"]').count() == 1 and "节奏器" in page.locator('#player [data-act="toggle-metronome"]').inner_text())
         page.screenshot(path=os.path.join(ROOT, "tests/shot_ai_follow_work.png"))
 
         print("[5] 完成一组进入休息：预告下一组要领；进入第 2 组语音提醒")
@@ -145,7 +152,7 @@ try:
         page.wait_for_selector('#player .af-stage[data-phase="work"]', timeout=4000)
         time.sleep(0.3)
         sp = spoken(page)
-        check("进入第 2 组时语音提醒组数 + 动作要点", len(sp) > n_before and any(("第 2 组" in t) and ("徒手深蹲" in t) for t in sp[n_before:]), sp[n_before:][:2])
+        check("进入第 2 组只语音报组数 + 动作名，不再重复动作要领", len(sp) > n_before and any(("第 2 组" in t) and ("徒手深蹲" in t) and ("动作要领" not in t) and ("呼吸方法" not in t) for t in sp[n_before:]), sp[n_before:][:2])
         check("第 2 组舞台显示第 2/3 组", "2/3" in page.locator("#player .af-meta").inner_text(), page.locator("#player .af-meta").inner_text())
 
         print("[6] 结束训练：总结标注 AI 跟练完成，记录带 aiFollow 标记")

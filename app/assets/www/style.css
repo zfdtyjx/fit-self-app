@@ -630,3 +630,85 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 .af-row-name{font-size:14px;font-weight:800;color:var(--text)}
 .af-row-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
 @media (max-width:360px){ .af-media{width:100px} .af-media .ai-fig-box{width:100px;height:118px} .af-media .ai-video.compact .vd-el{width:100px;height:118px} .af-b-text{font-size:12.5px} }
+
+/* ======================= v2.8.0 大屏 AI 示范 / 呼吸提示 / 节奏器 / 久坐提醒 ======================= */
+/* 动作详情页 AI 真人视频占满宽度 */
+.ai-video{max-width:100%}
+/* 跟练播放器：AI 示范占界面大幅（视频/矢量人物大图 + 下方要领气泡与呼吸条） */
+.af-stage{width:100%;max-width:none;margin:4px 0 4px;border-radius:18px;box-shadow:0 8px 24px rgba(255,90,42,.10)}
+.af-head{padding:8px 12px}
+.af-body{flex-direction:column;gap:7px;padding:0 8px 8px}
+.af-media{width:100%;flex:none}
+.af-media .ai-video.compact{width:100%;height:clamp(260px,42vh,460px);max-width:none;margin:0;border-radius:14px;background:#0f1319;box-shadow:none;position:relative}
+.af-media .ai-video.compact .vd-el{width:100%;height:100%;object-fit:contain;border-radius:14px;display:block}
+.af-media .ai-demo.compact{width:100%;max-width:none;margin:0;padding:0;display:block;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#ffffff 0%,#eef3fb 100%);border:1px solid var(--line2);box-shadow:none}
+.af-media .ai-fig-box{width:100%;height:clamp(260px,42vh,460px);border:0;border-radius:14px;background:radial-gradient(circle at 50% 68%,#ffffff 0%,#eaf1fb 100%)}
+.af-media .ai-fig-box svg{width:auto;height:94%;max-width:100%}
+.af-media .ai-tag{z-index:2}
+.af-bubble{width:100%;border-radius:14px;padding:8px 11px;gap:4px;background:#fff;border:1px solid var(--line2);box-shadow:0 3px 10px rgba(20,30,50,.05)}
+.af-bubble:before{display:none}
+.af-b-label{font-size:11px}
+.af-b-text{font-size:14px;line-height:1.5}
+.af-breath{width:100%;display:flex;align-items:center;gap:7px;padding:7px 10px;border-radius:12px;background:#eef7ff;border:1px solid #cfe6ff;color:#145a9e;font-size:12.5px;line-height:1.45;text-align:left}
+.af-breath b{flex:none;font-size:10.5px;font-weight:800;color:#fff;background:#2b8de6;border-radius:6px;padding:2px 6px}
+.af-breath span{flex:1;min-width:0;font-weight:700}
+.af-breath .breath-phase{flex:none;font-style:normal;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:#fff;background:#2b8de6;transition:transform .18s ease,background .18s ease}
+.af-breath .breath-phase.inhale{background:#2b8de6;transform:scale(1.12)}
+.af-breath .breath-phase.exhale{background:#12b76a;transform:scale(.92)}
+/* 通用呼吸提示条（普通训练 / 动作详情 / 户外运动） */
+.breath-chip{width:100%;display:flex;align-items:center;gap:7px;margin:6px 0 2px;padding:8px 10px;border-radius:12px;background:#eef7ff;border:1px solid #cfe6ff;color:#145a9e;font-size:12.5px;line-height:1.5;text-align:left;font-weight:700}
+.breath-tag{flex:none;font-size:10.5px;font-weight:800;color:#fff;background:#2b8de6;border-radius:6px;padding:2px 6px}
+.breath-txt{flex:1;min-width:0}
+.breath-phase{flex:none;font-style:normal;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:#fff;background:#2b8de6;transition:transform .18s ease,background .18s ease}
+.breath-phase.inhale{background:#2b8de6;transform:scale(1.12)}
+.breath-phase.exhale{background:#12b76a;transform:scale(.92)}
+.breath-card{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#eef7ff;border:1px solid #cfe6ff;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.55;color:#145a9e;text-align:left}
+.breath-card b{flex:none;font-size:11px;font-weight:800;color:#fff;background:#2b8de6;border-radius:6px;padding:2px 7px}
+.breath-card span{flex:1;min-width:150px;font-weight:700}
+.breath-card em{flex-basis:100%;font-style:normal;font-size:11.5px;color:#5b86b5}
+.od-breath{margin-top:8px}
+/* AI 跟练时压缩计数器，给大屏示范腾空间 */
+.p-wrap.ai-follow .p-body{padding:6px 0 4px}
+.p-wrap.ai-follow .p-phase{margin-bottom:7px}
+.p-wrap.ai-follow .p-ex{margin-bottom:0}
+.p-wrap.ai-follow .p-ex img{width:44px;height:44px;border-radius:12px}
+.p-wrap.ai-follow .p-exname{font-size:21px}
+.p-wrap.ai-follow .p-set{font-size:12.5px;margin-top:1px}
+.p-wrap.ai-follow .p-stage{margin:8px 0 2px}
+.p-wrap.ai-follow .beat-ring{width:168px;height:168px;box-shadow:0 10px 26px rgba(20,30,50,.1),inset 0 0 0 8px #f7f8fa}
+.p-wrap.ai-follow .beat-core{font-size:60px;letter-spacing:-2px}
+.p-wrap.ai-follow .beat-core small{font-size:18px}
+.p-wrap.ai-follow .beat-unit{bottom:36px;font-size:11px;letter-spacing:2px}
+.p-wrap.ai-follow .beat-dots{bottom:16px}
+.p-rhythm{flex-wrap:wrap}
+.p-met-toggle{flex:none;border:1px solid var(--line2);background:#fff;color:var(--muted);font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:999px}
+.p-met-toggle.on{background:rgba(var(--accent-rgb),.1);border-color:rgba(var(--accent-rgb),.4);color:var(--accent)}
+/* 独立节奏器（设置页） */
+.met-box{margin:6px 0 10px;padding:12px;border:1px solid var(--line2);border-radius:14px;background:linear-gradient(160deg,#fff7f5,#fff 55%,#f3f7ff)}
+.met-head{margin-bottom:8px}
+.met-pulse{--beat:0;width:118px;height:118px;margin:6px auto 4px;border-radius:50%;background:#fff;border:2px solid var(--line2);box-shadow:0 8px 22px rgba(20,30,50,.10),0 0 0 calc(var(--beat) * 14px) rgba(var(--accent-rgb),calc(var(--beat) * .18));display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;transform:scale(calc(1 + var(--beat) * .07));transition:transform .05s linear}
+.met-pulse.on{border-color:var(--accent)}
+.met-pulse span{font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:1px}
+.met-pulse b{font-size:34px;font-weight:900;line-height:1.05;color:var(--text);font-variant-numeric:tabular-nums}
+.met-pulse small{font-size:10px;font-weight:800;color:var(--muted);letter-spacing:1px}
+.met-dots{display:flex;justify-content:center;gap:10px;margin:6px 0 8px}
+.met-dots i{width:10px;height:10px;border-radius:50%;background:#dbe1e9;transition:background .08s,transform .08s}
+.met-dots i.on{background:var(--accent);transform:scale(1.35)}
+.met-dots i.acc{background:#ff9f1a}
+.met-ctl{display:flex;align-items:center;gap:8px}
+.met-ctl .btn{flex:none;padding:6px 9px!important;font-size:12px!important;border-radius:9px!important}
+.met-ctl input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+.met-actions{display:flex;gap:8px;margin-top:9px}
+.met-actions .btn{flex:1;padding:8px 6px!important;font-size:12.5px!important;border-radius:10px!important}
+/* 久坐提醒安静时段选择 */
+.sit-quiet{display:flex;align-items:center;gap:5px;flex:none;font-size:12px;color:var(--muted)}
+.sit-quiet .set-select{flex:none;width:70px;padding:6px 4px;font-size:12px;text-align:center}
+@media (max-width:360px){
+  .af-media .ai-video.compact,.af-media .ai-fig-box{height:clamp(240px,40vh,420px)}
+  .af-b-text{font-size:13px}
+  .sit-quiet .set-select{width:62px}
+}
+.af-media .ai-demo.compact .ai-fig-box{width:100%;height:clamp(260px,42vh,460px);max-width:none;border:0;border-radius:14px;background:radial-gradient(circle at 50% 68%,#ffffff 0%,#eaf1fb 100%)}
+.af-media .ai-demo.compact .ai-fig-box svg{width:auto;height:94%;max-width:100%}
+@media (max-width:360px){ .af-media .ai-demo.compact .ai-fig-box{height:clamp(240px,40vh,420px)} }
+.sit-warn{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:rgba(239,68,68,.12);color:var(--danger);font-size:11px;font-weight:700;vertical-align:middle}

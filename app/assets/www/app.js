@@ -10,7 +10,7 @@
     set: 'fss_settings_v1', last: 'fss_last_plan_v1', body: 'fss_body_v1', upd: 'fss_update_log_v1'
   };
   var BUNDLED_DATA_VERSION = 1;
-  var APP_VERSION_FALLBACK = '2.7.0';
+  var APP_VERSION_FALLBACK = '2.8.0';
   // 更新源：GitHub raw 优先；连不上时自动回退到 jsDelivr 镜像（安哥拉等网络访问 raw 不稳时用）
   var UPDATE_SOURCES = [
     { name: 'GitHub raw', base: 'https://raw.githubusercontent.com/zfdtyjx/fit-self-app/main/static/' },
@@ -37,7 +37,8 @@
   var EQUIPS = ['全部', '徒手', '哑铃', '杠铃', '器械', '绳索', '其他'];
   var DEFAULT_SETTINGS = {
     style: 'plan', mode: 'both', bpm: 120, volume: 0.8, musicVol: 0.5, beatVol: 0.55,
-    follow: true, tempo: 'normal', cues: true, vibrate: true, autoRest: true, keepOn: true, aiDemo: true, aiVoice: true, notifyDone: true, musicName: '', musicSize: 0, cadenceMusic: true,
+    follow: true, tempo: 'normal', cues: true, vibrate: true, autoRest: true, keepOn: true, aiDemo: true, aiVoice: true, breathCue: true, notifyDone: true, musicName: '', musicSize: 0, cadenceMusic: true,
+    sitOn: true, sitInterval: 60, sitQuietStart: 22, sitQuietEnd: 8, metBpm: 120,
     nickname: '自健', height: 180, weight: 91, dailyMin: 30, dailyKcal: 300, dailySets: 15, restDefault: 60
   };
   /* v2.3.1 训练节奏：次数型动作“跟拍计数”的最慢间隔（秒），避免节拍太快导致 1 组几秒就数完 */
@@ -60,21 +61,22 @@
   var Bridge = window.FitApp || {};
   (function () {
     var fb = {
-      getVersionName: function () { return APP_VERSION_FALLBACK; }, getVersionCode: function () { return 10; },
+      getVersionName: function () { return APP_VERSION_FALLBACK; }, getVersionCode: function () { return 11; },
       getLiteInfo: function () { return '{"supported":false,"nativeBaseline":0,"active":false}'; },
       downloadAppLite: function () { toast('请在手机 App 内使用轻量更新'); }, reloadApp: function () { location.reload(); },
       openUrl: function (u) { window.open(u, '_blank'); }, vibrate: function () {},
       setKeepScreenOn: function () {}, downloadAndInstall: function () { toast('请在手机 App 内使用一键更新'); },
       installPending: function () {}, speak: function () {}, stopSpeak: function () {},
       getPermissionStatus: function () { return ''; }, requestPermission: function () {},
-      openAppSettings: function () {}, getSteps: function () { return -1; }, notifyDone: function () {}
+      openAppSettings: function () {}, getSteps: function () { return -1; }, notifyDone: function () {},
+      setSitReminder: function () {}, setSitMuted: function () {}, getSitInfo: function () { return '{"supported":false}'; }, sitTest: function () { toast('请在手机 App 内接收久坐提醒'); }
     };
     for (var k in fb) { if (typeof Bridge[k] !== 'function') Bridge[k] = fb[k]; }
   })();
 
   var state = {
     exercises: [], plans: [], logs: [], body: [], settings: {}, dataVersion: BUNDLED_DATA_VERSION,
-    appVersion: APP_VERSION_FALLBACK, nativeVersion: APP_VERSION_FALLBACK, nativeCode: 10, nativeBaseline: 0,
+    appVersion: APP_VERSION_FALLBACK, nativeVersion: APP_VERSION_FALLBACK, nativeCode: 11, nativeBaseline: 0,
     liteActive: false, liteBase: APP_VERSION_FALLBACK, liteSize: 0,
     tab: 'home', sportSeg: 'plans', remote: null, update: null, updateLite: null, forceFull: false, checking: false, lastCheck: 0,
     install: null, dataNote: false, exFrame: 0, editing: null, sheet: null, pickerQ: '', logOpen: null,
@@ -242,6 +244,60 @@
       style: (s.style === 'local' ? 'warmup' : (s.style === 'plan' ? 'strength' : s.style)),
       mode: s.mode, bpm: +s.bpm
     });
+  }
+
+  /* ======================= v2.8.0 久坐提醒（原生后台通知） ======================= */
+  function sitCfg() {
+    var s = state.settings || {};
+    return { on: s.sitOn !== false, interval: clampInt(s.sitInterval, 15, 240, 60), qs: clampInt(s.sitQuietStart, 0, 23, 22), qe: clampInt(s.sitQuietEnd, 0, 23, 8) };
+  }
+  function applySitReminder() {
+    if (!window.FitApp || !Bridge.setSitReminder) return;
+    try { var c = sitCfg(); Bridge.setSitReminder(c.on, c.interval, c.qs, c.qe); } catch (e) {}
+  }
+  function setSitMuted(muted) {
+    if (!window.FitApp || !Bridge.setSitMuted) return;
+    try { Bridge.setSitMuted(!!muted); } catch (e) {}
+  }
+  function padHour(h) { h = Math.max(0, Math.min(23, +h || 0)); return pad2(h) + ':00'; }
+
+  /* ======================= v2.8.0 独立节奏器（节拍器） ======================= */
+  var MET = { on: false, raf: 0 };
+  function metStop(keepState) {
+    MET.on = false;
+    try { cancelAnimationFrame(MET.raf); } catch (e) {}
+    try { Rhythm.stop(); Rhythm.onBeat = null; } catch (e2) {}
+    if (!keepState && state.tab === 'mine') render();
+  }
+  function metStart() {
+    if (state.previewing) stopPreview();
+    Rhythm.stop(); Rhythm.onBeat = null;
+    var s = state.settings;
+    MET.on = true;
+    Rhythm.configure({ style: 'strength', mode: 'beat', bpm: clampInt(s.metBpm, 40, 200, 120), volume: +s.volume || 0.8, beatVol: Math.max(0.6, +s.beatVol || 0.55) });
+    Rhythm.start();
+    try { cancelAnimationFrame(MET.raf); } catch (e) {}
+    MET.raf = requestAnimationFrame(metLoop);
+    if (state.tab === 'mine') render();
+  }
+  function metLoop() {
+    if (!MET.on) return;
+    MET.raf = requestAnimationFrame(metLoop);
+    var pulse = document.getElementById('met-pulse'); if (!pulse) return;
+    pulse.style.setProperty('--beat', String(Math.max(0, 1 - Rhythm.beatPhase())));
+    var bi = (Rhythm.playing ? Rhythm.beatCount % 4 : -1);
+    var dots = document.querySelectorAll('#met-dots i');
+    for (var i = 0; i < dots.length; i++) dots[i].className = i === bi ? (i === 0 ? 'on acc' : 'on') : '';
+    var ph = document.getElementById('met-phase');
+    if (ph) ph.textContent = bi === 0 ? '强拍' : (bi > 0 ? '第 ' + (bi + 1) + ' 拍' : '准备');
+  }
+  function metSetBpm(v, rerender) {
+    var bpm = clampInt(v, 40, 200, 120);
+    state.settings.metBpm = bpm; saveSettings();
+    var lab = document.getElementById('met-bpm-val'); if (lab) lab.textContent = bpm;
+    var sl = document.getElementById('met-bpm'); if (sl && +sl.value !== bpm) sl.value = bpm;
+    if (MET.on) { Rhythm.configure({ bpm: bpm }); }
+    if (rerender) { if (state.tab === 'mine') render(); }
   }
 
   /* ======================= 本地音乐（IndexedDB 持久化） ======================= */
@@ -696,7 +752,7 @@
     if (state.tab === 'sport' && state.sportSeg === 'outdoor') updateOutdoorUI();
     if (state.tab === 'mine') bindSettings();
   }
-  function switchTab(tab) { state.tab = tab; render(); }
+  function switchTab(tab) { if (MET.on) metStop(true); if (state.previewing) stopPreview(); state.tab = tab; render(); }
 
   /* ======================= 页面：首页（仿华为运动健康三环） ======================= */
   function ringsHTML(st) {
@@ -984,6 +1040,12 @@
     html += '<div style="padding:12px 0;border-bottom:1px solid var(--line)"><div class="sr-title" style="font-size:14.5px;font-weight:700">节拍模式</div><div class="sr-desc" style="font-size:12px;color:var(--muted);margin:1px 0 8px">“音乐+节拍”会在音乐之上叠加清晰的每拍提示音</div><div class="chips">' +
       ['music', 'both', 'beat', 'off'].map(function (m) { return '<button class="chip' + (s.mode === m ? ' on' : '') + '" data-act="set-mode" data-id="' + m + '">' + MODE_NAMES[m] + '</button>'; }).join('') + '</div></div>';
     html += '<div class="slider-row"><div class="sl-top"><label>节拍速度</label><span id="bpm-val" class="num">' + s.bpm + ' BPM</span></div><input type="range" id="set-bpm" min="60" max="180" step="1" value="' + s.bpm + '"><div class="dim" style="font-size:11.5px">训练时每个动作会自动切换到它自己的推荐 BPM（例如深蹲 100、HIIT 148）</div></div>';
+    var metBpm = clampInt(s.metBpm, 40, 200, 120);
+    html += '<div class="met-box" id="met-box"><div class="met-head"><div><div class="sr-title" style="font-size:14.5px;font-weight:700">节奏器（节拍器）</div><div class="sr-desc" style="font-size:12px;color:var(--muted);margin-top:1px">独立节拍器：点开始跟着“哒、哒、哒、哒”练；也可边练边点「跟着点」测自己的速度（连点 2 下以上）</div></div></div>' +
+      '<div class="met-pulse' + (MET.on ? ' on' : '') + '" id="met-pulse"><span id="met-phase">' + (MET.on ? '准备' : '待机') + '</span><b id="met-bpm-val" class="num">' + metBpm + '</b><small>BPM</small></div>' +
+      '<div class="met-dots" id="met-dots"><i></i><i></i><i></i><i></i></div>' +
+      '<div class="met-ctl"><button class="btn soft sm" data-act="met-minus">−5</button><input type="range" id="met-bpm" min="40" max="200" step="1" value="' + metBpm + '"><button class="btn soft sm" data-act="met-plus">＋5</button></div>' +
+      '<div class="met-actions"><button class="btn ' + (MET.on ? 'danger' : 'primary') + ' sm" data-act="met-toggle">' + (MET.on ? '■ 停止节奏器' : '▶ 开始节奏器') + '</button><button class="btn soft sm" data-act="met-tap">跟着点（测速度）</button></div></div>';
     html += '<div class="slider-row"><div class="sl-top"><label>总音量</label><span id="vol-val" class="num">' + Math.round(s.volume * 100) + '%</span></div><input type="range" id="set-vol" min="0" max="1" step="0.05" value="' + s.volume + '"></div>';
     html += '<div class="slider-row"><div class="sl-top"><label>音乐音量</label><span id="mvol-val" class="num">' + Math.round(s.musicVol * 100) + '%</span></div><input type="range" id="set-mvol" min="0" max="1" step="0.05" value="' + s.musicVol + '"></div>';
     html += '<div class="slider-row" style="padding-bottom:10px"><div class="sl-top"><label>节拍音量</label><span id="bvol-val" class="num">' + Math.round(s.beatVol * 100) + '%</span></div><input type="range" id="set-bvol" min="0" max="1" step="0.05" value="' + s.beatVol + '"></div>';
@@ -995,7 +1057,8 @@
     html += '<div class="set-row"><div class="sr-main"><div class="sr-title">倒计时与提示音</div><div class="sr-desc">最后 3 秒“滴”声，开始/休息/结束有提示音</div></div><div class="switch' + (s.cues ? ' on' : '') + '" data-act="toggle" data-id="cues"></div></div>';
     html += '<div class="set-row"><div class="sr-main"><div class="sr-title">震动反馈</div><div class="sr-desc">开始、完成一组、结束时震动</div></div><div class="switch' + (s.vibrate ? ' on' : '') + '" data-act="toggle" data-id="vibrate"></div></div>';
     html += '<div class="set-row"><div class="sr-main"><div class="sr-title">AI 人物示范动作</div><div class="sr-desc">动作详情和训练中优先显示 AI 真人示范视频（高清竖屏、分步讲解，首次在线加载约 1–2 MB 后存到本机，离线可看；可 0.5× 慢放、点步骤跳转）；还没出视频的动作继续用 AI 教练「' + AI_COACH_NAME + '」矢量示范兜底。关闭后两样都不显示</div></div><div class="switch' + (s.aiDemo ? ' on' : '') + '" data-act="toggle" data-id="aiDemo"></div></div>';
-    html += '<div class="set-row"><div class="sr-main"><div class="sr-title">AI 要领语音讲解（插播）</div><div class="sr-desc">开始每个新动作前自动插播讲解动作要领（调用手机系统中文语音；没装语音引擎时只显示文字）</div></div><div class="switch' + (s.aiVoice ? ' on' : '') + '" data-act="toggle" data-id="aiVoice"></div></div>';
+    html += '<div class="set-row"><div class="sr-main"><div class="sr-title">AI 要领语音讲解（插播）</div><div class="sr-desc">每个动作只在开始时讲一次动作要领和呼吸方法；训练中不反复念叨、不逐组重复（调用手机系统中文语音；没装语音引擎时只显示文字）</div></div><div class="switch' + (s.aiVoice ? ' on' : '') + '" data-act="toggle" data-id="aiVoice"></div></div>';
+    html += '<div class="set-row"><div class="sr-main"><div class="sr-title">运动时呼吸方法提醒</div><div class="sr-desc">训练中一直显示当前动作的呼吸方法（例如“下放时吸气，起身发力时呼气”）和吸/呼节奏提示；开始动作时语音里也会讲一次呼吸方法，不频繁打断</div></div><div class="switch' + (s.breathCue !== false ? ' on' : '') + '" data-act="toggle" data-id="breathCue"></div></div>';
     html += '<div class="set-row"><div class="sr-main"><div class="sr-title">试听当前节奏</div><div class="sr-desc">播放 8 秒音乐并叠加节拍，确认音量和速度</div></div><button class="btn ghost sm" data-act="preview">' + (state.previewing ? '停止试听' : '试听') + '</button></div>';
     html += '</div></div>';
 
@@ -1007,6 +1070,21 @@
     html += '<div class="set-block"><h3>训练偏好</h3><div class="card set-card">';
     html += '<div class="set-row"><div class="sr-main"><div class="sr-title">默认组间休息</div><div class="sr-desc">新建计划时的默认休息秒数</div></div><input type="number" class="set-select" id="set-rest" min="0" max="600" step="5" value="' + (s.restDefault || 60) + '" style="width:86px;text-align:center"></div>';
     html += '<div class="set-row"><div class="sr-main"><div class="sr-title">训练时屏幕常亮</div><div class="sr-desc">进入训练页自动保持亮屏，退出后恢复</div></div><div class="switch' + (s.keepOn ? ' on' : '') + '" data-act="toggle" data-id="keepOn"></div></div>';
+    html += '</div></div>';
+
+    // v2.8.0 久坐提醒
+    refreshPermsState(); refreshSteps();
+    var sc = sitCfg(), sitPerm = permGranted('notification');
+    html += '<div class="set-block"><h3>久坐提醒</h3><div class="card set-card">';
+    html += '<div class="set-row"><div class="sr-main"><div class="sr-title">久坐提醒</div><div class="sr-desc">每隔一段时间发系统通知，提醒你起身活动 2 分钟（原生后台闹钟，App 退到后台也会提醒；训练和户外运动进行中自动静音；夜间安静时段不发）</div></div><div class="switch' + (sc.on ? ' on' : '') + '" data-act="toggle" data-id="sitOn"></div></div>';
+    if (sc.on) {
+      html += '<div style="padding:12px 0;border-bottom:1px solid var(--line)"><div class="sr-title" style="font-size:14.5px;font-weight:700">提醒间隔</div><div class="sr-desc" style="font-size:12px;color:var(--muted);margin:1px 0 8px">坐着的提醒间隔，当前每 ' + sc.interval + ' 分钟提醒一次</div><div class="chips">' +
+        [30, 45, 60, 90, 120].map(function (m) { return '<button class="chip' + (sc.interval === m ? ' on' : '') + '" data-act="sit-interval" data-id="' + m + '">每 ' + m + ' 分钟</button>'; }).join('') + '</div></div>';
+      var hourOpts = function (sel) { var o = ''; for (var h = 0; h < 24; h++) o += '<option value="' + h + '"' + (h === sel ? ' selected' : '') + '>' + padHour(h) + '</option>'; return o; };
+      html += '<div class="set-row"><div class="sr-main"><div class="sr-title">夜间安静时段</div><div class="sr-desc">这段时间不发提醒，避免睡觉被吵到；到结束时间后自动恢复</div></div><div class="sit-quiet"><select id="sit-qs" class="set-select">' + hourOpts(sc.qs) + '</select><span>至</span><select id="sit-qe" class="set-select">' + hourOpts(sc.qe) + '</select></div></div>';
+      if (!sitPerm) html += '<div class="set-row"><div class="sr-main"><div class="sr-title">通知权限未开启<span class="sit-warn">未开启</span></div><div class="sr-desc">没有通知权限收不到久坐提醒，点右边去开启</div></div><button class="btn primary sm" data-act="perm-ask" data-id="notification">去开启</button></div>';
+      html += '<div class="set-row"><div class="sr-main"><div class="sr-title">测试久坐提醒</div><div class="sr-desc">立刻发一条系统通知，确认手机能收到（手机需允许自健发通知）</div></div><button class="btn ghost sm" data-act="sit-test">发测试通知</button></div>';
+    }
     html += '</div></div>';
 
     html += '<div class="set-block"><h3>权限与传感器</h3><div class="card set-card">';
@@ -1048,6 +1126,10 @@
     var bvol = $('#set-bvol'); if (bvol) bvol.addEventListener('input', function () { $('#bvol-val').textContent = Math.round(this.value * 100) + '%'; state.settings.beatVol = +this.value; Rhythm.setBeatVol(+this.value); });
     if (bvol) bvol.addEventListener('change', function () { saveSettings(); });
     var rest = $('#set-rest'); if (rest) rest.addEventListener('change', function () { state.settings.restDefault = Math.max(0, Math.min(600, +this.value || 60)); saveSettings(); });
+    var mb = $('#met-bpm'); if (mb) mb.addEventListener('input', function () { metSetBpm(this.value, false); });
+    if (mb) mb.addEventListener('change', function () { metSetBpm(this.value, false); });
+    var sqs = $('#sit-qs'); if (sqs) sqs.addEventListener('change', function () { state.settings.sitQuietStart = clampInt(this.value, 0, 23, 22); saveSettings(); applySitReminder(); });
+    var sqe = $('#sit-qe'); if (sqe) sqe.addEventListener('change', function () { state.settings.sitQuietEnd = clampInt(this.value, 0, 23, 8); saveSettings(); applySitReminder(); });
   }
 
   /* ======================= 底部弹层：计划详情 / 动作详情 / 编辑器 / 资料 / 体重 ======================= */
@@ -1084,6 +1166,7 @@
     else html += '<div class="section-label">AI 人物示范 · 动作要领</div>' + aiDemoHTML(ex, false);
     html += '<div class="section-label">目标肌群</div><div class="tag-row">' + (ex.muscles || []).map(function (m) { return '<span class="chip">' + esc(m) + '</span>'; }).join('') + '</div>';
     html += '<div class="section-label">节奏与组次建议</div><div class="card" style="padding:11px 12px;font-size:13.5px;box-shadow:none;background:var(--panel2)">按 <b class="accent">' + ex.bpm + ' BPM</b> 的节拍做，当前训练节奏“' + tempoInfo().name + '”：每 <b>' + tempoBpr(ex.bpm, ex.beatsPerRep || 1) + '</b> 拍（约 ' + tempoRepSec(tempoBpr(ex.bpm, ex.beatsPerRep || 1), ex.bpm) + ' 秒）完成 1 次；建议 <b>' + ex.sets + ' 组 × ' + ex.target + (ex.mode === 'time' ? ' 秒' : ' 次') + '</b>，组间休息 <b>' + ex.rest + ' 秒</b>。嫌快可在「我的 → 设置 → 训练节奏」里改慢速。</div>';
+    html += '<div class="section-label">呼吸方法</div><div class="breath-card"><b>呼吸</b><span>' + esc(exBreath(ex)) + '</span><em>跟着动作节奏，全程不憋气</em></div>';
     html += '<div class="section-label">动作要点</div><ol class="steps">' + String(ex.steps || '').split('；').filter(Boolean).map(function (s, i) { return '<li><i>' + (i + 1) + '</i><span>' + esc(s.replace(/。$/, '')) + '</span></li>'; }).join('') + '</ol>';
     if (ex.tips) html += '<div class="section-label">常见错误 / 提醒</div><div class="tip-box">' + esc(ex.tips) + '</div>';
     if (ex.douyin) html += '<div class="section-label">抖音动作教学</div><div class="card" style="padding:11px 12px;box-shadow:none;background:var(--panel2)"><div style="font-size:13.5px;line-height:1.5">' + esc(ex.douyin.title) + '</div><button class="btn ghost sm" style="margin-top:8px" data-act="open-url" data-id="' + esc(ex.douyin.url) + '">在抖音打开原视频 ↗</button></div>';
@@ -1314,7 +1397,25 @@
     if (ex && ex.tips) { var t = String(ex.tips).split(/[；。]/)[0].trim(); if (t) arr.push('提醒：' + t); }
     return arr.length ? arr : [DEMO_CUES[demoPattern(ex)]];
   }
-  function coachSpeakText(ex) { return ex.name + '。动作要领：' + exCueList(ex).slice(0, 3).join('。'); }
+  /* v2.8.0 呼吸方法：按动作模式给出简单可执行的呼吸节奏（不憋气；发力呼气、还原吸气） */
+  function exBreath(ex) {
+    var pat = demoPattern(ex || {});
+    var map = {
+      squat: '下放时吸气，起身发力时呼气，全程不憋气',
+      hinge: '屈髋下放时吸气，伸髋站起时呼气',
+      pushup: '下放时吸气，推起发力时呼气',
+      press: '推起时呼气，缓慢下放时吸气',
+      row: '拉回发力时呼气，缓慢还原时吸气',
+      curl: '弯举发力时呼气，下放还原时吸气',
+      crunch: '卷起时呼气（肚子收紧），躺下时吸气',
+      plank: '保持均匀呼吸，别憋气；收紧发力时缓缓呼气',
+      cardio: '两步一吸、两步一呼，用鼻子吸气、嘴呼气',
+      stretch: '动作放慢，保持均匀呼吸，呼气时把肌肉放松'
+    };
+    if (ex && ex.mode === 'time' && pat !== 'cardio' && pat !== 'stretch' && pat !== 'plank') return '保持均匀呼吸，别憋气；发力时缓缓呼气';
+    return map[pat] || '发力时呼气，还原时吸气，全程不憋气';
+  }
+  function coachSpeakText(ex) { return ex.name + '。动作要领：' + exCueList(ex).slice(0, 3).join('。') + '。呼吸方法：' + exBreath(ex) + '。'; }
   function speakCoach(text) {
     if (!text) return;
     try { if (Bridge.speak) Bridge.speak(text); } catch (e) {}
@@ -1407,6 +1508,12 @@
   /* ======================= v2.7.0 AI 跟练：教练小健全程带练 ======================= */
   function followOn() { return !!(P.aiFollow || (state.settings && state.settings.follow)); }
   function afCues(ex) { return exCueList(ex || {}); }
+  function breathHTML(ex, phase) {
+    if (state.settings.breathCue === false) return '';
+    var txt = phase === 'rest' ? '休息时鼻吸口呼，慢慢深呼吸，别憋气' : (phase === 'prepare' ? '先深呼吸放松；开始时 ' + exBreath(ex) : exBreath(ex));
+    var lab = phase === 'rest' ? '休息呼吸' : '呼吸方法';
+    return '<div class="breath-chip" id="breath-chip"><span class="breath-tag">' + lab + '</span><span class="breath-txt">' + esc(txt) + '</span>' + (phase === 'work' ? '<em class="breath-phase" data-breath-phase>吸</em>' : '') + '</div>';
+  }
   function aiFollowStageHTML(ex, phase, opt) {
     opt = opt || {};
     var cues = afCues(ex), ci = Math.max(0, Math.min(cues.length - 1, +opt.cueIdx || 0));
@@ -1422,28 +1529,27 @@
     var dots = '';
     if (cues.length > 1) dots = '<div class="af-cue-dots" id="af-cue-dots">' + cues.slice(0, 6).map(function (c, i) { return '<i' + (i === ci ? ' class="on"' : '') + '></i>'; }).join('') + '</div>';
     var bubble = '<div class="af-bubble" id="af-bubble"><div class="af-b-label" id="af-b-label">' + esc(opt.label || '动作要领') + (cues.length > 1 ? ' ' + (ci + 1) + '/' + cues.length : '') + '</div><div class="af-b-text" id="af-b-text">' + esc(cues[ci] || '') + '</div>' + dots + '</div>';
-    return '<div class="af-stage' + (opt.cls ? ' ' + opt.cls : '') + '" data-phase="' + phase + '" data-ex="' + esc(ex && ex.id || '') + '">' + head + '<div class="af-body"><div class="af-media">' + media + '</div>' + bubble + '</div></div>';
+    var breathTxt = phase === 'rest' ? '休息：鼻吸口呼，慢慢深呼吸，别憋气' : (phase === 'prepare' ? '先深呼吸放松；开始时 ' + exBreath(ex) : exBreath(ex));
+    var breath = state.settings.breathCue === false ? '' : '<div class="af-breath" id="af-breath"><b>呼吸</b><span id="af-breath-t">' + esc(breathTxt) + '</span>' + (phase === 'work' ? '<em class="breath-phase" data-breath-phase>吸</em>' : '') + '</div>';
+    return '<div class="af-stage' + (opt.cls ? ' ' + opt.cls : '') + '" data-phase="' + phase + '" data-ex="' + esc(ex && ex.id || '') + '">' + head + '<div class="af-body"><div class="af-media">' + media + '</div>' + bubble + breath + '</div></div>';
   }
-  function afWorkCueIdx(step) {
-    var cues = afCues(step.ex), n = cues.length; if (n <= 1) return 0;
-    if (step.mode === 'reps') return Math.floor(P.repsDone / 2) % n;
-    return Math.floor(Math.max(0, performance.now() - P.phaseStart) / 8000) % n;
-  }
-  // 训练中：随动作次数/时间轮换动作要领字幕，并语音插播新出现的要领
-  function afUpdateCue(step) {
-    if (!step || !step.ex || P.phase !== 'work') return;
-    var cues = afCues(step.ex); if (cues.length <= 1) return;
-    var ci = afWorkCueIdx(step), key = step.ex.id + ':' + step.set + ':' + ci;
-    if (key === P.cueKey) return;
-    P.cueKey = key;
-    var txt = document.getElementById('af-b-text'), lab = document.getElementById('af-b-label'), dots = document.querySelectorAll('#af-cue-dots i');
-    if (txt) txt.textContent = cues[ci];
-    if (lab) lab.textContent = '动作要领 ' + (ci + 1) + '/' + cues.length;
-    for (var i = 0; i < dots.length; i++) dots[i].className = (i === ci ? 'on' : '');
-    if (ci > 0 && state.settings.aiVoice && !P.paused) speakCoach('注意要领：' + cues[ci]);
+  /* v2.8.0 动作要领不再随次数频繁轮换、不反复语音插播：整组固定显示核心要领；只在每个动作开始时讲一次 */
+  function afWorkCueIdx(step) { return 0; }
+  function afUpdateCue(step) { return; }
+  // 呼吸节奏提示（吸/呼）：次数型按一次动作时长交替，时间型按 4 秒一吸一呼；只做视觉提示，不语音打断
+  function afUpdateBreath(step) {
+    if (state.settings.breathCue === false) return;
+    var els = document.querySelectorAll('[data-breath-phase]'); if (!els.length) return;
+    var tm = 4;
+    if (step && step.mode === 'reps') tm = Math.max(1.6, tempoRepSec(step.bpr, step.bpm));
+    var pos = ((performance.now() - P.phaseStart) / 1000) % tm / tm;
+    var ph = pos < 0.5 ? '吸' : '呼';
+    if (P.breathShown === ph) return;
+    P.breathShown = ph;
+    for (var i = 0; i < els.length; i++) { els[i].textContent = ph; els[i].className = 'breath-phase ' + (ph === '吸' ? 'inhale' : 'exhale'); }
   }
   function aiFollowSheetHTML() {
-    var html = '<div class="sheet-title">AI 跟练 · 教练' + AI_COACH_NAME + '带练</div><div class="sheet-sub">全程跟着练：AI 人物示范动作，动作要领字幕轮播 + 语音插播，按节拍自动计数，配乐节奏同步；有真人示范视频的动作会自动播放视频，没有的用 AI 卡通教练示范。</div>';
+    var html = '<div class="sheet-title">AI 跟练 · 教练' + AI_COACH_NAME + '带练</div><div class="sheet-sub">AI 示范占大屏，全程跟着练：每个动作开始时语音讲一次动作要领和呼吸方法，训练中不反复念叨；呼吸吸/呼提示 + 按节拍自动计数 + 配乐节奏同步；有真人示范视频的动作自动播视频，没有的用 AI 教练示范。</div>';
     html += '<div class="af-list">';
     state.plans.forEach(function (p) {
       html += '<div class="af-row"><div class="af-row-main"><div class="af-row-name">' + esc(p.name) + '</div><div class="af-row-sub">' + ((p.items || []).length) + ' 个动作 · ' + planMinutes(p) + ' 分钟 · ' + (STYLE_NAMES[p.style] || '力量训练') + ' ' + (p.bpm || 120) + ' BPM</div></div><button class="btn primary sm" data-act="start-ai-follow" data-id="' + esc(p.id) + '">▶ 跟练</button></div>';
@@ -1465,7 +1571,7 @@
     paused: false, pauseAt: 0, pausedTotal: 0, setsDone: 0, totalSets: 0, repsDone: 0, beatInSet: 0, repTotalDone: 0,
     repTotalTarget: 0, startedAt: 0, startedPerf: 0, elapsedMs: 0, style: 'strength', mode: 'both', bpmNow: 120,
     results: [], lastTickSec: null, rafId: 0, finished: false, confirmEnd: false, logSaved: false, early: false, beatDots: -1, kcal: 0, spokenEx: {},
-    aiFollow: false, cueKey: ''
+    aiFollow: false, cueKey: '', breathShown: ''
   };
   function planBpm() { return Math.max(50, Math.min(180, +(P.plan && P.plan.bpm) || 120)); }
   function buildSteps(plan) {
@@ -1489,10 +1595,12 @@
     var steps = buildSteps(p);
     if (!steps.length) { toast('这套计划里没有可用动作'); return; }
     if (state.previewing) stopPreview();
+    if (MET.on) metStop(true);
+    setSitMuted(true);
     closeSheet();
     P.active = true; P.plan = p; P.steps = steps; P.idx = 0; P.setsDone = 0; P.repsDone = 0; P.repTotalDone = 0; P.repTotalTarget = steps.reduce(function (a, s) { return a + (s.mode === 'reps' ? s.target : 0); }, 0);
     P.results = []; P.paused = false; P.pausedTotal = 0; P.finished = false; P.confirmEnd = false; P.logSaved = false; P.early = false; P.kcal = 0; P.spokenEx = {};
-    P.aiFollow = !!aiFollow; P.cueKey = '';
+    P.aiFollow = !!aiFollow; P.cueKey = ''; P.breathShown = '';
     P.totalSets = steps.length; P.startedAt = Date.now(); P.startedPerf = performance.now(); P.elapsedMs = 0;
     var st = state.settings.style;
     P.style = (st === 'local' && state.settings.musicName) ? 'local' : ((st === 'plan' || st === 'local') ? (p.style || 'strength') : st);
@@ -1543,13 +1651,13 @@
     if (!P.steps[P.idx]) return;
     var step = P.steps[P.idx];
     P.phase = 'work'; P.phaseStart = performance.now(); P.phaseDur = step.mode === 'time' ? step.target * 1000 : 0;
-    P.repsDone = 0; P.beatInSet = 0; P.lastTickSec = null; P.bpmNow = step.bpm; P.cueKey = '';
+    P.repsDone = 0; P.beatInSet = 0; P.lastTickSec = null; P.bpmNow = step.bpm; P.cueKey = ''; P.breathShown = '';
     Rhythm.configure({ bpm: P.bpmNow });
     if (!Rhythm.playing) Rhythm.start();
     if (state.settings.cues) Rhythm.cue('go');
     vibrate(40);
     maybeSpeakStep(step);
-    if (P.aiFollow && state.settings.aiVoice && step.set > 1) speakCoach('第 ' + step.set + ' 组，' + step.ex.name + '，' + afCues(step.ex)[0]);
+    if (P.aiFollow && state.settings.aiVoice && step.set > 1) speakCoach('第 ' + step.set + ' 组，' + step.ex.name + '，开始');
     renderPlayer();
   }
   function skipRestOrPrepare() {
@@ -1592,6 +1700,7 @@
     P.finished = true; P.early = !!early; P.phase = 'done'; P.paused = false;
     P.elapsedMs = Math.max(0, performance.now() - P.startedPerf - P.pausedTotal);
     Rhythm.stop(); Rhythm.onBeat = null;
+    setSitMuted(false);
     try { Bridge.setKeepScreenOn(false); } catch (e) {}
     if (state.settings.cues) Rhythm.cue('done');
     vibrateForce(120);
@@ -1615,6 +1724,7 @@
     try { if (Bridge.stopSpeak) Bridge.stopSpeak(); } catch (e0) {}
     if (P.active && !P.finished) { P.confirmEnd = true; renderPlayer(); return; }
     P.active = false; P.finished = false; P.confirmEnd = false; Rhythm.stop(); Rhythm.onBeat = null;
+    setSitMuted(false);
     try { Bridge.setKeepScreenOn(false); } catch (e) {}
     cancelAnimationFrame(P.rafId);
     var el = $('#player'); el.classList.add('hidden'); el.innerHTML = '';
@@ -1631,7 +1741,8 @@
     renderPlayer();
   }
   function rhythmLineHTML(pausedCls) {
-    return '<div class="p-rhythm' + (pausedCls ? ' paused' : '') + '"><span class="eq"><i></i><i></i><i></i></span><b class="num">' + P.bpmNow + ' BPM</b><span>· ' + (STYLE_NAMES[P.style] || '力量训练') + ' · ' + (MODE_NAMES[P.mode] || '音乐+节拍') + (followOn() ? (P.aiFollow ? ' · AI 跟拍计数' : ' · 跟拍计数') : '') + '</span></div>';
+    var clickOn = (P.mode === 'both' || P.mode === 'beat');
+    return '<div class="p-rhythm' + (pausedCls ? ' paused' : '') + '"><span class="eq"><i></i><i></i><i></i></span><b class="num">' + P.bpmNow + ' BPM</b><span>· ' + (STYLE_NAMES[P.style] || '力量训练') + ' · ' + (MODE_NAMES[P.mode] || '音乐+节拍') + (followOn() ? (P.aiFollow ? ' · AI 跟拍计数' : ' · 跟拍计数') : '') + '</span><button class="p-met-toggle' + (clickOn ? ' on' : '') + '" data-act="toggle-metronome">节奏器 ' + (clickOn ? '开' : '关') + '</button></div>';
   }
   function renderPlayer() {
     var el = $('#player');
@@ -1655,14 +1766,14 @@
         bigHTML = '<span id="p-big">' + P.repsDone + '</span><small>/' + step.target + '</small>'; unitText = '次';
         primaryAct = 'done-set'; primaryTxt = '完成本组';
         subs = '<button class="btn soft" data-act="add-rep">＋1 次（手动计数）</button>';
-        if (P.aiFollow) midHTML = aiFollowStageHTML(step.ex, 'work', { label: '动作要领', cueIdx: afWorkCueIdx(step), meta: '第 ' + step.set + '/' + step.sets + ' 组 · 跟拍计数' });
+        if (P.aiFollow) midHTML = aiFollowStageHTML(step.ex, 'work', { label: '核心要领', cueIdx: 0, meta: '第 ' + step.set + '/' + step.sets + ' 组 · 跟拍计数' });
         else if (state.settings.aiDemo) midHTML = '<div class="ai-live"><span class="ai-live-tag">AI 教练</span><span>' + esc(exCueList(step.ex)[0]) + '</span><button class="ai-live-btn" data-act="ai-speak" data-id="' + esc(step.ex.id) + '">🔊</button></div>';
       } else {
         setLine = '第 <b>' + step.set + ' / ' + step.sets + '</b> 组 · 保持 ' + step.target + ' 秒';
         bigHTML = '<span id="p-big">' + Math.ceil(Math.max(0, P.phaseDur - (performance.now() - P.phaseStart)) / 1000) + '</span>'; unitText = '秒';
         primaryAct = 'done-set'; primaryTxt = '提前完成本组';
         subs = '<button class="btn soft" data-act="add-time">＋15 秒</button><button class="btn soft" data-act="done-set">完成本组</button>';
-        if (P.aiFollow) midHTML = aiFollowStageHTML(step.ex, 'work', { label: '动作要领', cueIdx: afWorkCueIdx(step), meta: '第 ' + step.set + '/' + step.sets + ' 组 · 保持 ' + step.target + ' 秒' });
+        if (P.aiFollow) midHTML = aiFollowStageHTML(step.ex, 'work', { label: '核心要领', cueIdx: 0, meta: '第 ' + step.set + '/' + step.sets + ' 组 · 保持 ' + step.target + ' 秒' });
         else if (state.settings.aiDemo) midHTML = '<div class="ai-live"><span class="ai-live-tag">AI 教练</span><span>' + esc(exCueList(step.ex)[0]) + '</span><button class="ai-live-btn" data-act="ai-speak" data-id="' + esc(step.ex.id) + '">🔊</button></div>';
       }
     } else { // rest
@@ -1678,12 +1789,12 @@
       nextText = '下一' + (next ? (next.itemIdx !== step.itemIdx ? '动作' : '组') + '：' + esc(next.ex.name) + ' · 第 ' + next.set + '/' + next.sets + ' 组' : '');
     }
     var pct = P.totalSets ? Math.round(P.setsDone / P.totalSets * 100) : 0;
-    var html = '<div class="p-wrap" style="position:relative">';
+    var html = '<div class="p-wrap' + (P.aiFollow ? ' ai-follow' : '') + '" style="position:relative">';
     html += '<div class="p-top"><button class="p-close" data-act="close-player">✕</button><div class="p-title">' + esc(P.plan.name) + '</div><div class="p-elapsed num" id="p-elapsed">' + fmtClock(0) + '</div></div>';
     html += '<div class="p-progress"><i id="p-bar" style="width:' + pct + '%"></i></div>';
     html += '<div class="p-body"><div class="p-phase ' + chCls + '">' + chName + '</div>' +
       '<div class="p-ex">' + img + '<div class="p-exname">' + esc(exName) + '</div></div>' +
-      '<div class="p-set">' + setLine + '</div>' + midHTML +
+      '<div class="p-set">' + setLine + '</div>' + midHTML + (P.aiFollow ? '' : breathHTML(P.phase === 'rest' && next && next.itemIdx !== step.itemIdx ? next.ex : step.ex, P.phase)) +
       '<div class="p-stage"><div class="beat-ring" id="p-ring"><div class="beat-core">' + bigHTML + '</div><div class="beat-unit">' + unitText + '</div><div class="beat-dots" id="p-dots"><i></i><i></i><i></i><i></i></div></div></div>' +
       rhythmLineHTML(P.paused) +
       (nextText ? '<div class="p-next">' + nextText + '</div>' : '') +
@@ -1739,6 +1850,7 @@
         for (var i = 0; i < ds.length; i++) { ds[i].className = i === bi ? (i === 0 ? 'on acc' : 'on') : ''; }
       }
     }
+    if (P.phase === 'work' && P.steps[P.idx]) afUpdateBreath(P.steps[P.idx]);
     var el = now - P.phaseStart;
     if (P.phase === 'prepare' || P.phase === 'rest' || (P.phase === 'work' && P.steps[P.idx] && P.steps[P.idx].mode === 'time')) {
       var remain = Math.max(0, P.phaseDur - el), sec = Math.ceil(remain / 1000);
@@ -1760,6 +1872,7 @@
   }
   /* 试听 */
   function startPreview() {
+    if (MET.on) { MET.on = false; try { cancelAnimationFrame(MET.raf); } catch (e0) {} }
     Rhythm.stop(); Rhythm.onBeat = null;
     var s = state.settings;
     var style = s.style === 'local' ? (s.musicName ? 'local' : 'strength') : (s.style === 'plan' ? 'strength' : s.style);
@@ -1908,6 +2021,7 @@
         '<div class="od-m"><b class="num" id="od-kcal">' + outdoorKcal(el) + '</b><span>千卡</span></div></div>';
       html += '<div class="od-map"><canvas id="od-canvas" width="600" height="360"></canvas><span class="od-gps' + (O.err ? ' err' : (O.lat != null ? ' on' : '')) + '" id="od-gps">' + esc(O.gpsText || (O.lat != null ? 'GPS 已定位 ±' + Math.round(O.acc || 0) + ' 米' : '正在定位…')) + '</span></div>';
       html += '<div class="od-cad" id="od-cad">' + cadenceHTML() + '</div>';
+      if (state.settings.breathCue !== false) html += '<div class="breath-chip od-breath"><span class="breath-tag">呼吸方法</span><span class="breath-txt">' + (O.mode === 'walk' ? '健走：能说话就行，两步一吸、两步一呼，别憋气' : '跑步：两步一吸、两步一呼，用鼻子吸气、嘴呼气，别憋气') + '</span></div>';
       html += '<div class="od-mode-row"><button class="chip' + (O.mode === 'run' ? ' on' : '') + '" data-act="od-mode" data-id="run">跑步 7 MET</button><button class="chip' + (O.mode === 'walk' ? ' on' : '') + '" data-act="od-mode" data-id="walk">健走 3.5 MET</button></div>';
       html += '<div class="od-actions">' + (O.running ? '<button class="btn soft" data-act="od-pause">暂停</button>' : '<button class="btn primary" data-act="od-resume">继续</button>') + '<button class="btn danger" data-act="od-stop">结束并保存</button></div>';
       if (O.err) html += '<div class="dim" style="font-size:11.5px;margin-top:8px;color:var(--danger)">' + esc(O.err) + '</div>';
@@ -2020,6 +2134,7 @@
     O.startAt = Date.now(); O.lastResume = Date.now(); O.elapsedMs = 0;
     O.lastPos = null; O.lat = null; O.lng = null; O.acc = null; O.distM = 0; O.points = []; O.err = ''; O.gpsText = '';
     cadenceReset();
+    setSitMuted(true);
     try { if (state.settings.keepOn) Bridge.setKeepScreenOn(true); } catch (e) {}
     startOutdoorMusic();
     startGeoWatch();
@@ -2061,6 +2176,7 @@
     O.endAt = Date.now();
     stopGeoWatch(); clearInterval(O.timer); O.timer = 0;
     stopOutdoorMusic();
+    setSitMuted(false);
     try { Bridge.setKeepScreenOn(false); } catch (e) {}
     var durSec = Math.max(1, Math.round(O.elapsedMs / 1000));
     var kcal = outdoorKcal(O.elapsedMs), km = O.distM / 1000, mode = odMode();
@@ -2152,7 +2268,27 @@
         saveSettings(); applySettingsToRhythm(); render(); break;
       case 'set-mode': state.settings.mode = id; saveSettings(); applySettingsToRhythm(); render(); break;
       case 'set-tempo': if (TEMPO_MODES[id]) { state.settings.tempo = id; saveSettings(); applyTempoVisual(); render(); toast('训练节奏：' + tempoInfo().name + '（约 ' + tempoInfo().sec + ' 秒 1 次）'); } break;
-      case 'toggle': state.settings[id] = !state.settings[id]; saveSettings(); render(); break;
+      case 'toggle':
+        state.settings[id] = !state.settings[id]; saveSettings();
+        if (id === 'sitOn') { applySitReminder(); if (state.settings[id] && !permGranted('notification')) toast('请允许通知权限，才能收到久坐提醒', 2600); }
+        if (id === 'breathCue') P.breathShown = '';
+        render(); break;
+      case 'sit-interval': state.settings.sitInterval = clampInt(id, 15, 240, 60); saveSettings(); applySitReminder(); render(); break;
+      case 'sit-test': try { Bridge.sitTest(); } catch (e) {} break;
+      case 'met-toggle': if (MET.on) metStop(); else metStart(); break;
+      case 'met-minus': metSetBpm((+state.settings.metBpm || 120) - 5, true); break;
+      case 'met-plus': metSetBpm((+state.settings.metBpm || 120) + 5, true); break;
+      case 'met-tap': {
+        var tnow = Date.now();
+        if (!MET.taps || !MET.lastTap || tnow - MET.lastTap > 2000) MET.taps = [];
+        MET.lastTap = tnow; MET.taps.push(tnow); if (MET.taps.length > 5) MET.taps.shift();
+        if (MET.taps.length >= 2) {
+          var sum = 0; for (var ti = 1; ti < MET.taps.length; ti++) sum += MET.taps[ti] - MET.taps[ti - 1];
+          var bpm = clampInt(Math.round(60000 / (sum / (MET.taps.length - 1))), 40, 200, 120);
+          metSetBpm(bpm, true); toast('测得速度：' + bpm + ' BPM');
+        } else toast('再点一下（连点 2–4 下测速度）');
+        break;
+      }
       case 'preview': if (state.previewing) stopPreview(); else startPreview(); break;
       case 'pick-music': $('#music-file').click(); break;
       case 'remove-music': idbDel('bgm'); state.settings.musicName = ''; state.settings.musicSize = 0; if (state.settings.style === 'local') state.settings.style = 'plan'; saveSettings(); initLocalAudio(); toast('已移除本地音乐'); render(); break;
@@ -2219,6 +2355,13 @@
       case 'skip-ex': skipExercise(); break;
       case 'pause': togglePause(); break;
       case 'cycle-style': cycleStyle(); break;
+      case 'toggle-metronome': {
+        if (P.mode === 'both' || P.mode === 'beat') P.mode = (P.mode === 'beat' ? 'off' : 'music');
+        else P.mode = 'both';
+        Rhythm.configure({ mode: P.mode });
+        toast('节奏器（节拍提示音）：' + ((P.mode === 'both' || P.mode === 'beat') ? '开' : '关'));
+        renderPlayer(); break;
+      }
       case 'end': P.confirmEnd = true; renderPlayer(); break;
       case 'cancel-end': P.confirmEnd = false; renderPlayer(); break;
       case 'confirm-end': finishSession(true); break;
@@ -2265,6 +2408,7 @@
     if (!$('#sheet').classList.contains('hidden')) { closeSheet(); return true; }
     if (P.active) { if (P.finished) closePlayer(); else { P.confirmEnd = true; renderPlayer(); } return true; }
     if (state.previewing) { stopPreview(); return true; }
+    if (MET.on) { metStop(); return true; }
     if (state.tab === 'sport' && state.sportSeg === 'outdoor') {
       if (O.active) { toast('户外运动进行中，点“结束并保存”才停止记录'); return true; }
       O.result = null; state.sportSeg = 'plans'; render(); return true;
@@ -2292,6 +2436,7 @@
       try { state.settings = Object.assign({}, DEFAULT_SETTINGS, JSON.parse(localStorage.getItem(LS.set) || '{}')); } catch (e) { state.settings = Object.assign({}, DEFAULT_SETTINGS); }
       initLocalAudio();
       applyTempoVisual();
+      applySitReminder();
       refreshPermsState(); refreshSteps();
       render();
       loadDemoIndex();

@@ -69,8 +69,8 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE = 1001;
     private static final int REQ_PERM = 1002;
     private static final String CHANNEL_ID = "fitself_train";
-    /** v2.7.0 轻量更新原生壳基线：只有改了安卓原生代码才递增，并与 version_code 保持一致 */
-    private static final int LITE_NATIVE_BASELINE = 10;
+    /** v2.7.0 起轻量更新原生壳基线：只有改了安卓原生代码才递增，并与 version_code 保持一致 */
+    private static final int LITE_NATIVE_BASELINE = 11;
     private WebView web;
     private volatile File activeHotDir = null;
     private volatile JSONObject activeLite = null;
@@ -523,12 +523,12 @@ public class MainActivity extends Activity {
     class Bridge {
         @JavascriptInterface
         public String getVersionName() {
-            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "2.7.0"; }
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "2.8.0"; }
         }
 
         @JavascriptInterface
         public int getVersionCode() {
-            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 10; }
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 11; }
         }
 
         /** v2.7.0 App 整包轻量更新状态：是否支持、当前原生壳基线、已应用的轻量版本 */
@@ -697,6 +697,61 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void downloadAppLite(final String url, final String sha256, final long size, final String version) {
             new Thread(new Runnable() { @Override public void run() { doDownloadAppLite(url, sha256, size, version); } }).start();
+        }
+
+        /** v2.8.0 久坐提醒：保存开关/间隔/安静时段，并由原生层重新安排系统闹钟（后台也会提醒） */
+        @JavascriptInterface
+        public void setSitReminder(final boolean enabled, final int interval, final int quietStart, final int quietEnd) {
+            try {
+                SitReminderReceiver.prefs(MainActivity.this).edit()
+                    .putBoolean("enabled", enabled)
+                    .putInt("interval", Math.max(15, Math.min(240, interval)))
+                    .putInt("quietStart", Math.max(0, Math.min(23, quietStart)))
+                    .putInt("quietEnd", Math.max(0, Math.min(23, quietEnd)))
+                    .apply();
+                SitReminderReceiver.schedule(MainActivity.this);
+            } catch (Exception ignored) {}
+        }
+
+        /** v2.8.0 训练/户外运动进行中静音久坐提醒；结束时取消静音（静音最长保底 4 小时，防止异常退出后一直不提醒） */
+        @JavascriptInterface
+        public void setSitMuted(final boolean muted) {
+            try {
+                long until = muted ? System.currentTimeMillis() + 4L * 3600L * 1000L : 0L;
+                SitReminderReceiver.prefs(MainActivity.this).edit().putLong("muteUntil", until).apply();
+            } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
+        public String getSitInfo() {
+            try {
+                android.content.SharedPreferences sp = SitReminderReceiver.prefs(MainActivity.this);
+                JSONObject o = new JSONObject();
+                o.put("supported", true);
+                o.put("enabled", sp.getBoolean("enabled", false));
+                o.put("interval", SitReminderReceiver.intervalOf(sp));
+                o.put("quietStart", sp.getInt("quietStart", 22));
+                o.put("quietEnd", sp.getInt("quietEnd", 8));
+                o.put("muted", sp.getLong("muteUntil", 0) > System.currentTimeMillis());
+                return o.toString();
+            } catch (Exception e) { return "{\"supported\":false}"; }
+        }
+
+        /** 立即发一条久坐提醒测试通知（需要通知权限） */
+        @JavascriptInterface
+        public void sitTest() {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                try {
+                    if (Build.VERSION.SDK_INT >= 33 && !hasPerm("android.permission.POST_NOTIFICATIONS")) {
+                        emitSimple("sit_test", "ok", "0");
+                        toast("请先开启通知权限");
+                        return;
+                    }
+                    SitReminderReceiver.notifyNow(MainActivity.this, "久坐提醒（测试）", "起来活动 2 分钟：伸伸腰、走一走，做 5 次深蹲");
+                    emitSimple("sit_test", "ok", "1");
+                    toast("已发一条测试通知");
+                } catch (Exception ignored) {}
+            }});
         }
 
         /** v2.7.0：应用轻量更新后重新加载页面（让热更资源生效） */
