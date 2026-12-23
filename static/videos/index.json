@@ -1,17 +1,17 @@
 {
   "version": 1,
-  "updated": "2026-12-22",
+  "updated": "2026-12-23",
   "note": "AI 真人示范视频索引：key 为动作 id（与 data/exercises.json 一致）；src/poster 为相对 static/ 的路径，App 会按 GitHub raw → jsDelivr 多镜像下载并缓存到本机；chapters 为分解步骤章节（t 单位秒）",
   "videos": {
     "Bodyweight_Squat": {
       "src": "videos/Bodyweight_Squat.mp4",
       "poster": "videos/posters/Bodyweight_Squat.jpg",
-      "dur": 15.666,
+      "dur": 15.67,
       "w": 720,
       "h": 1280,
-      "size": 2794113,
-      "sha256": "6af8e58cbe8c04e80382a50430a9fc4799b9c9ca039036c199c3a536a158818f",
-      "model": "seedance_2.0_fast 720p → 关键姿态运动插值 30fps 720×1280 → 往返无缝循环",
+      "size": 1494952,
+      "sha256": "b9d21aaecfaebfa850bf2d1933f683d48578eb9e3a6fdfbee3a1bde2d62f4d87",
+      "model": "seedance_2.0_fast 720p → RIFE v4.6 光流插帧 30fps 720×1280 → 往返无缝循环",
       "chapters": [
         {
           "t": 0.0,
