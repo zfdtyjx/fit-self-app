@@ -118,6 +118,43 @@
           "tip": "保持核心收紧，按节奏连贯完成一次划船"
         }
       ]
+    },
+    "Barbell_Bench_Press_-_Medium_Grip": {
+      "src": "videos/Barbell_Bench_Press_-_Medium_Grip.mp4",
+      "poster": "videos/posters/Barbell_Bench_Press_-_Medium_Grip.jpg",
+      "dur": 8.04,
+      "w": 1080,
+      "h": 1920,
+      "size": 2260810,
+      "sha256": "516f49f3d448bb1e7a008b9f0dd8c99908019eb243f0f59151a7243121ec91e3",
+      "model": "seedance_1.0_fast 720p → 去水印 + 本地缩放 1080×1920 24fps",
+      "chapters": [
+        {
+          "t": 0.0,
+          "label": "仰卧握杠",
+          "tip": "仰卧凳上，双脚踩实，肩胛后收下沉，双手略宽于肩握杠"
+        },
+        {
+          "t": 0.7,
+          "label": "发力推起",
+          "tip": "胸肌发力推起杠铃，肘部不要完全锁死"
+        },
+        {
+          "t": 1.0,
+          "label": "顶点停顿",
+          "tip": "推到顶点稍停约0.5秒，不要耸肩"
+        },
+        {
+          "t": 1.4,
+          "label": "缓慢下放",
+          "tip": "控制杠铃缓慢下放至胸部中下沿，不要弹震胸口"
+        },
+        {
+          "t": 2.8,
+          "label": "完整连贯 1 次",
+          "tip": "大臂与躯干夹角约45°–75°，缓慢可控连贯完成一次"
+        }
+      ]
     }
   }
 }
