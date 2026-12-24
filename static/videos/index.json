@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "note": "AI 真人示范视频索引：key 为动作 id（与 data/exercises.json 一致）；src/poster 为相对 static/ 的路径，App 会按 GitHub raw → jsDelivr 多镜像下载并缓存到本机；chapters 为分解步骤章节（t 单位秒）",
   "videos": {
     "Bodyweight_Squat": {
@@ -37,6 +37,48 @@
           "t": 5.9,
           "label": "完整连贯 1 次（后半段原速回放）",
           "tip": "下蹲—最低点—站起连贯完成；8 秒后为原速回放到站姿，首尾无缝循环连播"
+        }
+      ]
+    },
+    "Pushups": {
+      "src": "videos/Pushups.mp4",
+      "poster": "videos/posters/Pushups.jpg",
+      "dur": 8.46,
+      "w": 1080,
+      "h": 1920,
+      "size": 2348114,
+      "sha256": "2a4a1a09a508c56c867be2a6b31ead9aa3d00b2a6b8c8cb61bb8551c6423ce7c",
+      "model": "seedance_2.0_mini 720p → 去水印 + 本地缩放 1080×1920 24fps",
+      "chapters": [
+        {
+          "t": 0.0,
+          "label": "准备姿势",
+          "tip": "双脚踩垫，双手略宽于肩准备撑地"
+        },
+        {
+          "t": 1.8,
+          "label": "俯撑起始",
+          "tip": "双手略宽于肩撑地，头、背、臀保持一条直线"
+        },
+        {
+          "t": 3.5,
+          "label": "屈肘下放",
+          "tip": "屈肘缓慢下放，肘部朝斜后方约45°，不要向外完全打开"
+        },
+        {
+          "t": 4.0,
+          "label": "最低点停顿",
+          "tip": "胸部接近地面后停顿约0.5秒，不要塌腰、不要撅屁股"
+        },
+        {
+          "t": 4.8,
+          "label": "发力推起",
+          "tip": "胸肌和肱三头肌发力，缓慢平稳推回手臂伸直"
+        },
+        {
+          "t": 5.6,
+          "label": "完整连贯 1 次",
+          "tip": "保持核心收紧，连贯完成一次标准俯卧撑"
         }
       ]
     }
